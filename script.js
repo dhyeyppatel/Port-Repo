@@ -162,10 +162,16 @@ function setTheme(t) {
 function updateTime() {
   timeText = document.getElementById('timeText');
   if (timeText) {
+    const navCfg = activeConfig.navigation || {};
+    const prefix = navCfg.statusPrefix || 'Status: Online';
+    if (navCfg.showClock === false) {
+      timeText.textContent = prefix;
+      return;
+    }
     const d = new Date();
     const hh = d.getHours().toString().padStart(2, '0');
     const mm = d.getMinutes().toString().padStart(2, '0');
-    timeText.textContent = `Status: Online • ${hh}:${mm}`;
+    timeText.textContent = `${prefix} • ${hh}:${mm}`;
   }
 }
 
@@ -364,35 +370,56 @@ async function handleCommand(raw) {
   if (!text) return;
   pushUser(text);
   const cmd = text.toLowerCase();
-  
-  if (cmd === 'help') {
-    await simulateReply('Commands: <code>about</code>, <code>projects</code>, <code>freelance</code>, <code>tools</code>, <code>play</code>, <code>contact</code>, <code>blogs</code>, <code>resume</code>. Or use the quick buttons below.');
+  const chatCfg = activeConfig.chatbot || {};
+  const customCmds = Array.isArray(chatCfg.customCommands) ? chatCfg.customCommands : [];
+  const matchedCustom = customCmds.find(c => (c.command || '').trim().toLowerCase() === cmd);
+
+  if (matchedCustom) {
+    await simulateReply(matchedCustom.reply || '');
+  } else if (cmd === 'help') {
+    const customNames = customCmds.map(c => `<code>${escapeHtml(c.command)}</code>`).join(', ');
+    const baseCmds = ['about', 'projects', 'freelance', 'contact', 'blogs', 'resume'];
+    if (chatCfg.enableTools !== false) baseCmds.splice(3, 0, 'tools');
+    if (chatCfg.enablePlayGame !== false) baseCmds.splice(4, 0, 'play');
+    const baseStr = baseCmds.map(c => `<code>${c}</code>`).join(', ');
+    await simulateReply(`Commands: ${baseStr}${customNames ? ', ' + customNames : ''}. Or use the quick buttons below.`);
   } else if (cmd === 'freelance' || cmd === 'hire me') {
-    await simulateReply('Excellent! I have experience crafting robust Telegram automation bots and responsive web apps. What kind of solution are you looking for?');
+    const fl = chatCfg.freelance || {};
+    await simulateReply(fl.introMessage || 'Excellent! I have experience crafting robust Telegram automation bots and responsive web apps. What kind of solution are you looking for?');
+    const options = Array.isArray(fl.options) && fl.options.length ? fl.options : [
+      { label: 'Telegram Bot', key: 'bot' },
+      { label: 'Web Site/App', key: 'web' },
+      { label: 'Custom Tool', key: 'custom' }
+    ];
     const chipRow = document.createElement('div');
     chipRow.className = 'chips';
-    chipRow.innerHTML = `
-      <div class="chip" onclick="handleCommand('hire:bot')">Telegram Bot</div>
-      <div class="chip" onclick="handleCommand('hire:web')">Web Site/App</div>
-      <div class="chip" onclick="handleCommand('hire:custom')">Custom Tool</div>
-    `;
+    chipRow.innerHTML = options.map(opt =>
+      `<div class="chip" onclick="handleCommand('hire:${escapeHtml(opt.key)}')">${escapeHtml(opt.label)}</div>`
+    ).join('');
     if (messages) {
       messages.appendChild(chipRow);
       scrollMessages();
     }
   } else if (cmd.startsWith('hire:')) {
-    let type = cmd.split(':')[1];
-    let msg = type === 'bot' ? 'Great! I build custom bots using python-telegram-bot, Telethon, and Pyrogram. From database automation to integrations.' 
-              : type === 'web' ? 'I design dynamic frontends and solid API integrations.'
-              : 'Let\'s collaborate on building custom integrations and scripts.';
+    const type = cmd.split(':')[1];
+    const fl = chatCfg.freelance || {};
+    const options = Array.isArray(fl.options) ? fl.options : [];
+    const optMatch = options.find(o => (o.key || '').toLowerCase() === type);
+    const msg = optMatch && optMatch.reply
+      ? optMatch.reply
+      : type === 'bot' ? 'Great! I build custom bots using python-telegram-bot, Telethon, and Pyrogram. From database automation to integrations.'
+      : type === 'web' ? 'I design dynamic frontends and solid API integrations.'
+      : 'Let\'s collaborate on building custom integrations and scripts.';
     await simulateReply(msg + ' I have pre-formatted a details draft for you. Let\'s get in touch!');
-    
-    const subject = encodeURIComponent('Freelance Project Inquiry: ' + type.toUpperCase());
-    const body = encodeURIComponent('Hi Dhyey,\n\nI want to discuss hiring you for a ' + type + ' project.\n\nDescription details:\n');
+
+    const subjPrefix = fl.emailSubjectPrefix || 'Freelance Project Inquiry: ';
+    const bodyTpl = fl.emailBodyTemplate || `Hi ${activeConfig.profile.shortName || 'there'},\n\nI want to discuss hiring you for a {type} project.\n\nDescription details:\n`;
+    const subject = encodeURIComponent(subjPrefix + type.toUpperCase());
+    const body = encodeURIComponent(bodyTpl.replace(/\{type\}/g, type));
     setTimeout(() => {
       window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(activeConfig.profile.email)}&su=${subject}&body=${body}`, '_blank');
     }, 1500);
-  } else if (cmd === 'play') {
+  } else if (cmd === 'play' && chatCfg.enablePlayGame !== false) {
     await simulateReply('Opening mini-game in side panel... Match three to win!');
     if (codeBlock && copyCode && appContainer) {
       codeBlock.style.display = 'none';
@@ -414,7 +441,7 @@ async function handleCommand(raw) {
       `;
       initTicTacToe();
     }
-  } else if (cmd === 'tools') {
+  } else if (cmd === 'tools' && (activeConfig.chatbot?.enableTools !== false)) {
     await simulateReply('Launching quick tools suite in terminal...');
     if (codeBlock && copyCode && appContainer) {
       codeBlock.style.display = 'none';
@@ -446,19 +473,20 @@ async function handleCommand(raw) {
         area.value = area.value.replace(/\w\S*/g, (txt) => txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase());
       };
     }
-  } else if (cmd === 'sudo run' || cmd === 'sudo' || cmd === 'matrix') {
+  } else if ((cmd === 'sudo run' || cmd === 'sudo' || cmd === 'matrix') && (activeConfig.chatbot?.enableEasterEggs !== false)) {
+    const matrixColor = activeConfig.theme?.matrixColor || '#39ff14';
     await simulateReply('<span style="color:#3ABEFF; font-weight:bold;">Executing matrix overrides. System parameters modified.</span>');
     document.body.style.background = '#020204';
     root.style.setProperty('--bg-from', '#020204');
     root.style.setProperty('--bg-to', '#050a08');
-    root.style.setProperty('--text', '#39ff14');
-    root.style.setProperty('--accent', '#39ff14');
-    root.style.setProperty('--accent-gradient', 'linear-gradient(135deg, #00ff00, #39ff14)');
+    root.style.setProperty('--text', matrixColor);
+    root.style.setProperty('--accent', matrixColor);
+    root.style.setProperty('--accent-gradient', `linear-gradient(135deg, #00ff00, ${matrixColor})`);
     root.style.setProperty('--panel', 'rgba(0, 20, 5, 0.2)');
     root.style.setProperty('--border', 'rgba(0, 255, 0, 0.15)');
-    if (codeBlock) codeBlock.style.color = '#39ff14';
+    if (codeBlock) codeBlock.style.color = matrixColor;
     setTimeout(() => simulateReply('System override complete. Welcome to the Matrix.'), 1000);
-  } else if (cmd === 'coffee') {
+  } else if (cmd === 'coffee' && (activeConfig.chatbot?.enableEasterEggs !== false)) {
     await simulateReply('<pre style="font-family:monospace; line-height:1.2; color:var(--muted)">\n   (  )   (   )  )\n     ) (   )  (  (\n     ( )  (    ) )\n     _____________ \n    <_____________> ___\n    |             |/ _ \\\n    |               | | |\n    |               |_| |\n ___|             |\\___/\n/    \\___________/    \\\n\\_____________________/\n</pre><br>Here is a fresh cup of ASCII coffee to power up your session!');
   } else if (cmd === 'about') {
     await simulateReply('Scrolling to about details.');
@@ -487,11 +515,34 @@ async function handleCommand(raw) {
 // Global hook to make helper inline button attributes work
 window.handleCommand = handleCommand;
 
+function toggleChatWindow(forceOpen) {
+  const win = document.getElementById('chatWindow');
+  const fab = document.getElementById('chatFab');
+  if (!win) return;
+  const isOpen = win.classList.contains('open');
+  const nextOpen = typeof forceOpen === 'boolean' ? forceOpen : !isOpen;
+  win.classList.toggle('open', nextOpen);
+  win.setAttribute('aria-hidden', (!nextOpen).toString());
+  if (fab) fab.setAttribute('aria-expanded', nextOpen.toString());
+  if (nextOpen && userInput) {
+    setTimeout(() => userInput.focus(), 120);
+  }
+}
+
 function initChat() {
   messages = document.getElementById('messages');
   userInput = document.getElementById('userInput');
   sendBtn = document.getElementById('sendBtn');
   chips = document.querySelectorAll('.chip');
+
+  const chatFab = document.getElementById('chatFab');
+  const closeChatBtn = document.getElementById('closeChatBtn');
+  const heroOpenChat = document.getElementById('heroOpenChat');
+  const heroResumeBtn = document.getElementById('heroResumeBtn');
+  if (chatFab) chatFab.addEventListener('click', () => toggleChatWindow());
+  if (closeChatBtn) closeChatBtn.addEventListener('click', () => toggleChatWindow(false));
+  if (heroOpenChat) heroOpenChat.addEventListener('click', () => toggleChatWindow(true));
+  if (heroResumeBtn) heroResumeBtn.addEventListener('click', () => openResumeViewer());
 
   if (sendBtn && userInput) {
     sendBtn.addEventListener('click', () => {
@@ -526,10 +577,11 @@ function initChat() {
   window.addEventListener('keydown', (e) => {
     if (e.key === '/' && document.activeElement !== userInput) {
       e.preventDefault();
-      if (userInput) userInput.focus();
+      toggleChatWindow(true);
+    } else if (e.key === 'Escape') {
+      toggleChatWindow(false);
     }
   });
-  if (userInput) userInput.focus();
 }
 
 /* =========== TIC TAC TOE GAME ENGINE =========== */
@@ -617,10 +669,10 @@ function initTicTacToe() {
 }
 
 /* =========== GISTS BROWSER =========== */
-async function loadGists(username) {
+async function loadGists(username, preserveExisting = false) {
   gistsContainer = document.getElementById('gistsContainer');
   if (!gistsContainer) return;
-  gistsContainer.innerHTML = '';
+  if (!preserveExisting) gistsContainer.innerHTML = '';
   
   if (!username || username === 'YOUR-GITHUB-USERNAME') {
     gistsContainer.innerHTML = '<div style="color:var(--muted)">Configure <code>gitHubUser</code> parameter in config.json to load public gists.</div>';
@@ -693,7 +745,7 @@ function filenameFromUrl(url) {
 
 function updateResumeUI() {
   const url = getSavedResume();
-  const name = filenameFromUrl(url) || 'Not set';
+  const name = activeConfig.profile?.resumeFileName || filenameFromUrl(url) || 'Not set';
   
   resumeNameEl = document.getElementById('resumeName');
   viewResumeBtn = document.getElementById('viewResumeBtn');
@@ -718,6 +770,16 @@ function updateResumeUI() {
   }
 }
 
+function toEmbedResumeUrl(url) {
+  if (!url) return url;
+  // Convert Google Drive /file/d/<ID>/view links into embeddable /preview links
+  const gdriveMatch = url.match(/https?:\/\/drive\.google\.com\/file\/d\/([^/]+)\/view/i);
+  if (gdriveMatch) {
+    return `https://drive.google.com/file/d/${gdriveMatch[1]}/preview`;
+  }
+  return url;
+}
+
 function openResumeViewer() {
   const url = getSavedResume();
   resumeFrame = document.getElementById('resumeFrame');
@@ -727,14 +789,14 @@ function openResumeViewer() {
   if (!url) {
     const el = document.getElementById('contact');
     if (el) el.scrollIntoView({ behavior: 'smooth' });
-    simulateReply('Please attach or specify a default resume document in sittings.');
+    simulateReply('Please specify a resume URL in the Admin Panel.');
     return;
   }
 
   if (resumeFrame && resumeBackdrop) {
     resumeFrame.innerHTML = '';
     const iframe = document.createElement('iframe');
-    iframe.src = url;
+    iframe.src = toEmbedResumeUrl(url);
     iframe.title = 'Resume PDF';
     iframe.setAttribute('aria-label', 'Resume viewer frame');
     resumeFrame.appendChild(iframe);
@@ -760,16 +822,19 @@ function closeResumeViewer() {
 async function shareResume() {
   const url = getSavedResume();
   if (!url) return;
+  const fullUrl = /^https?:\/\//i.test(url)
+    ? url
+    : window.location.origin + '/' + url.replace(/^\/+/, '');
   if (navigator.share) {
     try {
-      await navigator.share({ title: 'My Resume', url });
+      await navigator.share({ title: 'My Resume', url: fullUrl });
       return;
     } catch (e) {
       // fallback
     }
   }
   try {
-    await navigator.clipboard.writeText(window.location.origin + '/' + url);
+    await navigator.clipboard.writeText(fullUrl);
     simulateReply('Resume URL copied to clipboard!');
   } catch (e) {
     simulateReply('Failed to copy. Download resume directly.');
@@ -869,11 +934,72 @@ window.closePrivacyModal = function() {
   }
 };
 
+/* =========== HELPER: SET META TAG =========== */
+function setMetaTag(selector, attr, value) {
+  if (!value) return;
+  const el = document.querySelector(selector);
+  if (el) el.setAttribute(attr, value);
+}
+
+function applyDynamicTheme(themeCfg) {
+  if (!themeCfg) return;
+  let styleEl = document.getElementById('dynamicThemeVars');
+  if (!styleEl) {
+    styleEl = document.createElement('style');
+    styleEl.id = 'dynamicThemeVars';
+    document.head.appendChild(styleEl);
+  }
+  const d = themeCfg.dark || {};
+  const l = themeCfg.light || {};
+  styleEl.textContent = `
+    :root {
+      ${d.bgFrom ? `--bg-from: ${d.bgFrom};` : ''}
+      ${d.bgTo ? `--bg-to: ${d.bgTo};` : ''}
+      ${d.accent ? `--accent: ${d.accent};` : ''}
+      ${d.accent2 ? `--accent2: ${d.accent2};` : ''}
+      ${d.text ? `--text: ${d.text};` : ''}
+      ${d.muted ? `--muted: ${d.muted};` : ''}
+    }
+    :root[data-theme="light"] {
+      ${l.bgFrom ? `--bg-from: ${l.bgFrom};` : ''}
+      ${l.bgTo ? `--bg-to: ${l.bgTo};` : ''}
+      ${l.accent ? `--accent: ${l.accent};` : ''}
+      ${l.accent2 ? `--accent2: ${l.accent2};` : ''}
+      ${l.text ? `--text: ${l.text};` : ''}
+      ${l.muted ? `--muted: ${l.muted};` : ''}
+    }
+  `;
+  if (!localStorage.getItem(THEME_KEY) && themeCfg.defaultMode) {
+    if (themeCfg.defaultMode === 'light' || themeCfg.defaultMode === 'dark') {
+      setTheme(themeCfg.defaultMode);
+    }
+  }
+}
+
 /* =========== DYNAMIC PAGE HYDRATION =========== */
-function hydratePage(config) {
+function hydratePage(config, isRemoteHydration = false) {
+  // 0. Theme Variables
+  applyDynamicTheme(config.theme);
+
   // 1. SEO elements
-  document.title = config.seo.title;
-  
+  if (config.seo) {
+    document.title = config.seo.title || document.title;
+    setMetaTag('meta[name="description"]', 'content', config.seo.description);
+    setMetaTag('meta[name="keywords"]', 'content', config.seo.keywords);
+    setMetaTag('meta[name="author"]', 'content', config.seo.author);
+    setMetaTag('meta[name="theme-color"]', 'content', config.seo.themeColor);
+    setMetaTag('meta[name="robots"]', 'content', config.seo.robots);
+    setMetaTag('meta[name="google-site-verification"]', 'content', config.seo.googleSiteVerification);
+    setMetaTag('meta[name="google-adsense-account"]', 'content', config.seo.googleAdsenseAccount);
+    setMetaTag('meta[property="og:title"]', 'content', config.seo.ogTitle || config.seo.title);
+    setMetaTag('meta[property="og:description"]', 'content', config.seo.ogDescription || config.seo.description);
+    setMetaTag('meta[property="og:url"]', 'content', config.seo.url);
+    setMetaTag('meta[property="og:image"]', 'content', config.seo.ogImage || config.profile?.avatarUrl);
+    setMetaTag('meta[name="twitter:title"]', 'content', config.seo.ogTitle || config.seo.title);
+    setMetaTag('meta[name="twitter:description"]', 'content', config.seo.ogDescription || config.seo.description);
+    setMetaTag('meta[name="twitter:image"]', 'content', config.seo.ogImage || config.profile?.avatarUrl);
+  }
+
   // Create / Update JSON-LD Person Schema
   let schemaScript = document.getElementById('seoSchema');
   if (!schemaScript) {
@@ -882,29 +1008,55 @@ function hydratePage(config) {
     schemaScript.type = 'application/ld+json';
     document.head.appendChild(schemaScript);
   }
-  
+  const locParts = (config.profile?.location || '').split(',');
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "ProfilePage",
     "mainEntity": {
       "@type": "Person",
-      "name": config.profile.name,
-      "jobTitle": config.profile.role,
-      "email": config.profile.email,
-      "url": config.seo.url,
+      "name": config.profile?.name || '',
+      "jobTitle": config.profile?.role || '',
+      "email": config.profile?.email || '',
+      "url": config.seo?.url || '',
       "address": {
         "@type": "PostalAddress",
-        "addressLocality": config.profile.location.split(',')[0].trim(),
-        "addressRegion": config.profile.location.split(',')[1]?.trim() || '',
+        "addressLocality": (locParts[0] || '').trim(),
+        "addressRegion": (locParts[1] || '').trim(),
         "addressCountry": "India"
       },
       "alumniOf": "Computer Engineering Department",
-      "knowsAbout": Object.values(config.about.skills).flat()
+      "knowsAbout": Object.values(config.about?.skills || {}).flat()
     }
   };
   schemaScript.textContent = JSON.stringify(jsonLd, null, 2);
 
-  // 2. Profile Details
+  // 1b. Navigation & Header
+  if (config.navigation) {
+    const brandTitleEl = document.getElementById('brandTitle');
+    if (brandTitleEl && config.navigation.brandTitle) {
+      brandTitleEl.textContent = config.navigation.brandTitle;
+    }
+    updateTime();
+    const topNavEl = document.getElementById('topNav');
+    if (topNavEl && Array.isArray(config.navigation.navLinks)) {
+      topNavEl.innerHTML = config.navigation.navLinks.map(link => {
+        const cls = link.isCta ? ' class="cta"' : '';
+        return `<a href="${escapeHtml(link.href)}"${cls}>${escapeHtml(link.label)}</a>`;
+      }).join('');
+    }
+    const qlTitleEl = document.getElementById('quickLinksTitle');
+    if (qlTitleEl && config.navigation.quickLinksTitle) {
+      qlTitleEl.textContent = config.navigation.quickLinksTitle;
+    }
+    const qlListEl = document.getElementById('quickLinksList');
+    if (qlListEl && Array.isArray(config.navigation.quickLinks)) {
+      qlListEl.innerHTML = config.navigation.quickLinks.map(link =>
+        `<a href="${escapeHtml(link.href)}" class="chip">${escapeHtml(link.label)}</a>`
+      ).join('');
+    }
+  }
+
+  // 2. Profile Details & Social Links
   profileNameEl = document.getElementById('profileName');
   profileRoleEl = document.getElementById('profileRole');
   profileEmailEl = document.getElementById('profileEmail');
@@ -921,102 +1073,384 @@ function hydratePage(config) {
     contactEmailEl.href = 'mailto:' + config.profile.email;
   }
 
-  // Header and panel avatars
+  const socialEntries = Object.entries(config.profile?.social || {}).filter(([, url]) => url && url.trim());
+  const socialHtml = socialEntries.map(([key, url]) => {
+    const label = key.charAt(0).toUpperCase() + key.slice(1);
+    const isExternal = !url.startsWith('mailto:');
+    return `<a class="chip" href="${escapeHtml(url)}" ${isExternal ? 'target="_blank" rel="noopener noreferrer"' : ''}>${escapeHtml(label)}</a>`;
+  }).join('');
+  const profileSocialEl = document.getElementById('profileSocialLinks');
+  if (profileSocialEl) profileSocialEl.innerHTML = socialHtml;
+  const contactSocialEl = document.getElementById('contactSocialLinks');
+  if (contactSocialEl) contactSocialEl.innerHTML = socialHtml;
+
+  // Header, hero, and panel avatars
   renderAvatar(document.getElementById('avatar'), config.profile.avatarUrl, config.profile.name);
   renderAvatar(document.getElementById('botAvatar'), config.profile.avatarUrl, config.profile.name);
   renderAvatar(document.getElementById('profileImage'), config.profile.avatarUrl, config.profile.name);
+  renderAvatar(document.getElementById('heroAvatar'), config.profile.avatarUrl, config.profile.name);
+
+  // Hero Intro Card hydration
+  const heroNameEl = document.getElementById('heroName');
+  const heroRoleEl = document.getElementById('heroRole');
+  const heroStatusEl = document.getElementById('heroStatusBadge');
+  const heroLocEl = document.getElementById('heroLocation');
+  const heroStreakEl = document.getElementById('heroStreak');
+  const heroBioEl = document.getElementById('heroBio');
+  const heroSocialEl = document.getElementById('heroSocialLinks');
+
+  if (heroNameEl) heroNameEl.textContent = config.profile.name || 'Developer';
+  if (heroRoleEl) heroRoleEl.textContent = config.profile.role || '';
+  if (heroStatusEl) heroStatusEl.textContent = config.navigation?.statusPrefix || 'Status: Online';
+  if (heroLocEl) {
+    heroLocEl.textContent = config.profile.location || '';
+    heroLocEl.style.display = config.profile.location ? '' : 'none';
+  }
+  if (heroStreakEl) {
+    heroStreakEl.textContent = config.profile.duolingoStreak ? `Duolingo ${config.profile.duolingoStreak}` : '';
+    heroStreakEl.style.display = config.profile.duolingoStreak ? '' : 'none';
+  }
+  if (heroBioEl && config.seo?.description) {
+    heroBioEl.textContent = config.seo.description;
+  }
+  if (heroSocialEl) heroSocialEl.innerHTML = socialHtml;
+
+  // 2b. Chatbot Customization
+  if (config.chatbot) {
+    const botNameEl = document.getElementById('botName');
+    const botSubEl = document.getElementById('botSubtitle');
+    const welcomeEl = document.getElementById('welcomeMsg');
+    const inputEl = document.getElementById('userInput');
+    const chipsEl = document.getElementById('chips');
+
+    if (botNameEl && config.chatbot.botName) botNameEl.textContent = config.chatbot.botName;
+    if (botSubEl && config.chatbot.botSubtitle) botSubEl.textContent = config.chatbot.botSubtitle;
+    if (welcomeEl && config.chatbot.welcomeMessage) welcomeEl.innerHTML = config.chatbot.welcomeMessage;
+    if (inputEl && config.chatbot.inputPlaceholder) inputEl.placeholder = config.chatbot.inputPlaceholder;
+
+    if (chipsEl && Array.isArray(config.chatbot.chips)) {
+      chipsEl.innerHTML = config.chatbot.chips.map(ch =>
+        `<div class="chip${ch.primary ? ' primary' : ''}" data-cmd="${escapeHtml(ch.cmd)}">${escapeHtml(ch.label)}</div>`
+      ).join('');
+      chipsEl.querySelectorAll('.chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const cmd = chip.dataset.cmd || chip.textContent;
+          chip.animate([{ transform: 'scale(0.96)' }, { transform: 'scale(1)' }], { duration: 120 });
+          handleCommand(cmd);
+        });
+      });
+    }
+  }
 
   // 3. About Section
   const aboutSec = document.getElementById('about');
-  if (aboutSec) {
-    // Reset section content with Title
-    aboutSec.innerHTML = `<h2>${config.about.heading || 'About'}</h2>`;
-    
-    // Add paragraphs
-    config.about.paragraphs.forEach(p => {
+  if (aboutSec && config.about) {
+    aboutSec.innerHTML = `<h2>${escapeHtml(config.about.heading || 'About')}</h2>`;
+
+    const aboutLayout = document.createElement('div');
+    aboutLayout.className = 'about-layout';
+
+    const bioCol = document.createElement('div');
+    bioCol.className = 'about-bio';
+    (config.about.paragraphs || []).forEach(p => {
       const pEl = document.createElement('p');
       pEl.innerHTML = p;
-      aboutSec.appendChild(pEl);
+      bioCol.appendChild(pEl);
     });
+    aboutLayout.appendChild(bioCol);
 
-    // Add tech stack subhead
+    const skillsSide = document.createElement('div');
+    skillsSide.className = 'skills-side';
     const stackHead = document.createElement('h4');
-    stackHead.textContent = 'My Tech Stack';
-    aboutSec.appendChild(stackHead);
+    stackHead.textContent = config.about.skillsHeading || 'My Tech Stack';
+    skillsSide.appendChild(stackHead);
 
-    // Build lists
-    const outerList = document.createElement('ul');
-    Object.keys(config.about.skills).forEach(category => {
-      const li = document.createElement('li');
-      const itemsStr = config.about.skills[category].join(', ');
-      li.innerHTML = `<strong>${category}: </strong> ${itemsStr}`;
-      outerList.appendChild(li);
+    const skillsGrid = document.createElement('div');
+    skillsGrid.className = 'skills-grid';
+    Object.keys(config.about.skills || {}).forEach(category => {
+      const group = document.createElement('div');
+      group.className = 'skill-group';
+      const tags = (config.about.skills[category] || [])
+        .map(item => `<span class="skill-tag">${escapeHtml(item)}</span>`)
+        .join('');
+      group.innerHTML = `<div class="skill-cat">${escapeHtml(category)}</div><div class="skill-tags">${tags}</div>`;
+      skillsGrid.appendChild(group);
     });
-    aboutSec.appendChild(outerList);
+    skillsSide.appendChild(skillsGrid);
+    aboutLayout.appendChild(skillsSide);
+
+    aboutSec.appendChild(aboutLayout);
   }
 
   // 4. Terminal Configuration
   codeBlock = document.getElementById('codeBlock');
-  if (codeBlock) {
-    codeBlock.textContent = config.terminal.code;
+  if (codeBlock && config.terminal) {
+    codeBlock.textContent = config.terminal.code || '';
   }
   const termTitle = document.getElementById('termTitle');
-  if (termTitle) {
+  if (termTitle && config.terminal) {
     termTitle.textContent = config.terminal.title || 'Terminal';
+  }
+  if (terminal && config.terminal && config.terminal.defaultExpanded === false) {
+    terminal.classList.add('collapsed');
+    if (toggleTerminal) {
+      toggleTerminal.textContent = 'Expand';
+      toggleTerminal.setAttribute('aria-pressed', 'false');
+    }
   }
 
   // 5. Projects Section Hydration
+  if (config.projectsSection) {
+    const pTitle = document.getElementById('projectsSectionTitle');
+    if (pTitle && config.projectsSection.title) pTitle.textContent = config.projectsSection.title;
+    const pSearch = document.getElementById('projSearch');
+    if (pSearch && config.projectsSection.searchPlaceholder) {
+      pSearch.placeholder = config.projectsSection.searchPlaceholder;
+    }
+  }
   projectList = document.getElementById('projectList');
   if (projectList) {
     projectList.innerHTML = '';
-    config.projects.forEach(p => {
+    (config.projects || []).forEach(p => {
       const card = document.createElement('div');
       card.className = 'project-card';
       card.dataset.title = p.title;
+      const hasUrl = p.url && p.url !== '#';
       card.innerHTML = `
-        <h4><a href="${p.url}" target="_blank" rel="noopener noreferrer">${p.title} — ${p.subtitle}</a></h4>
-        <div class="project-desc">${p.description}</div>
+        <div class="pc-header">
+          <div class="pc-title">${hasUrl ? `<a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.title)}</a>` : escapeHtml(p.title)}</div>
+          ${p.subtitle ? `<span class="pc-badge">${escapeHtml(p.subtitle)}</span>` : ''}
+        </div>
+        <div class="pc-desc">${escapeHtml(p.description)}</div>
+        ${hasUrl ? `<a class="pc-link" href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer">View project <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>` : ''}
       `;
       projectList.appendChild(card);
     });
   }
 
-  // 6. Blogs section info
+  // 6. Blogs section info & custom posts
   const blogsSec = document.getElementById('blogs');
-  if (blogsSec) {
+  if (blogsSec && config.blogs) {
     const heading = blogsSec.querySelector('h2');
     const desc = blogsSec.querySelector('p');
-    if (heading) heading.textContent = config.blogs.title;
-    if (desc) desc.textContent = config.blogs.description;
+    if (heading) heading.textContent = config.blogs.title || 'Blogs & Gists';
+    if (desc) desc.textContent = config.blogs.description || '';
+  }
+
+  // 6b. Contact, Cookie Banner, Privacy Modal, Footer
+  if (config.contact) {
+    const cHead = document.getElementById('contactHeading');
+    if (cHead && config.contact.heading) cHead.textContent = config.contact.heading;
+    const rLab = document.getElementById('resumeLabel');
+    if (rLab && config.contact.resumeLabel) rLab.textContent = config.contact.resumeLabel;
+  }
+
+  if (config.cookieBanner) {
+    const cbTitle = document.getElementById('cookieBannerTitle');
+    const cbMsg = document.getElementById('cookieBannerMsg');
+    const cbAcc = document.getElementById('cookieAccept');
+    const cbDec = document.getElementById('cookieDecline');
+    if (cbTitle && config.cookieBanner.title) cbTitle.textContent = config.cookieBanner.title;
+    if (cbMsg && config.cookieBanner.message) cbMsg.textContent = config.cookieBanner.message;
+    if (cbAcc && config.cookieBanner.acceptText) cbAcc.textContent = config.cookieBanner.acceptText;
+    if (cbDec && config.cookieBanner.declineText) cbDec.textContent = config.cookieBanner.declineText;
+    if (config.cookieBanner.enabled === false && cookieBanner) {
+      cookieBanner.classList.remove('show');
+      document.body.classList.remove('cookie-visible');
+    }
+  }
+
+  if (config.privacy) {
+    const pTitle = document.getElementById('privacyModalTitle');
+    const pBody = document.getElementById('privacyModalBody');
+    if (pTitle && config.privacy.title) pTitle.textContent = config.privacy.title;
+    if (pBody) {
+      const paras = (config.privacy.privacyParagraphs || []).map(t =>
+        `<p style="margin-bottom:16px;color:var(--muted);">${escapeHtml(t)}</p>`
+      ).join('');
+      pBody.innerHTML = `
+        <h3 style="margin-bottom:12px;color:var(--text);">${escapeHtml(config.privacy.privacyHeading || 'Privacy Policy')}</h3>
+        ${paras}
+        <hr style="border:none;border-top:1px solid var(--border);margin:24px 0;">
+        <h3 style="margin-bottom:12px;color:var(--text);">${escapeHtml(config.privacy.disclaimerHeading || 'Disclaimer')}</h3>
+        <p style="margin-bottom:16px;color:var(--muted);">${escapeHtml(config.privacy.disclaimerText || '')}</p>
+      `;
+    }
+  }
+
+  if (config.footer) {
+    const fNav = document.getElementById('footerNav');
+    const fCopy = document.getElementById('footerCopyright');
+    if (fCopy && config.footer.copyrightText) fCopy.textContent = config.footer.copyrightText;
+    if (fNav) {
+      const links = (config.footer.links || []).map(l => `<a href="${escapeHtml(l.href)}">${escapeHtml(l.label)}</a>`);
+      if (config.footer.showPrivacyLink !== false) {
+        links.push('<a href="#" onclick="openPrivacyModal(); return false;">Privacy Policy &amp; Disclaimer</a>');
+      }
+      fNav.innerHTML = links.join(' • ');
+    }
   }
 
   // 7. AdSense placement visibility
   adPlacements = document.querySelectorAll('.ad-placement');
-  if (adPlacements) {
+  if (adPlacements && config.adsense) {
     adPlacements.forEach(ad => {
       ad.style.display = config.adsense.showPlacements ? 'flex' : 'none';
       if (config.adsense.showPlacements && config.adsense.clientId) {
-        // Hydrate Google client id into slot script triggers
         const ins = ad.querySelector('ins.adsbygoogle');
         if (ins) {
           ins.setAttribute('data-ad-client', config.adsense.clientId);
+          if (ad.id === 'adTopPlacement' && config.adsense.topSlotId) {
+            ins.setAttribute('data-ad-slot', config.adsense.topSlotId);
+          }
+          if (ad.id === 'adSidebarPlacement' && config.adsense.sidebarSlotId) {
+            ins.setAttribute('data-ad-slot', config.adsense.sidebarSlotId);
+          }
         }
       }
     });
-    // Monitor and collapse unfilled/blocked slots
     initAdSenseCollapse();
   }
 
   // Refresh resume attributes
   updateResumeUI();
-  
-  // Load public gists
-  loadGists(config.profile.gitHubUser);
+
+  // Load custom posts + public gists only after final config fetch (or on initial if needed)
+  if (isRemoteHydration) {
+    renderBlogsAndGists(config);
+    loadCustomAds(config);
+  }
+}
+
+const recordedAdImpressions = new Set();
+
+async function loadCustomAds(config) {
+  const topSlot = document.getElementById('customAdTop');
+  const sideSlot = document.getElementById('customAdSidebar');
+  const cfg = config.customAds || {};
+
+  if (!cfg.enabled) {
+    if (topSlot) topSlot.style.display = 'none';
+    if (sideSlot) sideSlot.style.display = 'none';
+    return;
+  }
+
+  try {
+    const placement = encodeURIComponent(cfg.placement || 'website');
+    const res = await fetch(`/api/ads/serve?placement=${placement}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    const ads = Array.isArray(data.ads) ? data.ads : [];
+    if (!data.enabled || ads.length === 0) {
+      if (topSlot) topSlot.style.display = 'none';
+      if (sideSlot) sideSlot.style.display = 'none';
+      return;
+    }
+
+    const label = escapeHtml(cfg.label || 'Sponsored');
+    const renderMedia = (ad) => {
+      if (ad.image_url) {
+        return `<img class="custom-ad-media" src="${escapeHtml(ad.image_url)}" alt="${escapeHtml(ad.title || 'Ad')}" loading="lazy">`;
+      }
+      const creatives = Array.isArray(ad.creatives) ? ad.creatives : [];
+      const imgCreative = creatives.find(c => c.type === 'image' && c.url);
+      if (imgCreative) {
+        return `<img class="custom-ad-media" src="${escapeHtml(imgCreative.url)}" alt="${escapeHtml(ad.title || 'Ad')}" loading="lazy">`;
+      }
+      const vidCreative = creatives.find(c => c.type === 'video' && c.url);
+      if (vidCreative) {
+        return `<video class="custom-ad-media" src="${escapeHtml(vidCreative.url)}" autoplay muted loop playsinline></video>`;
+      }
+      return '';
+    };
+    const renderAdCard = (ad, isTop) => {
+      const targetUrl = escapeHtml(ad.short_url || ad.target_url || '#');
+      const imgHtml = renderMedia(ad);
+      const ctaText = escapeHtml(ad.cta_text || 'Learn More');
+      if (isTop) {
+        return `
+          <div class="custom-ad-top-inner">
+            <div style="display:flex;align-items:center;gap:14px;flex:1;min-width:220px;">
+              ${imgHtml}
+              <div>
+                <span class="custom-ad-badge">${label}</span>
+                <div class="custom-ad-title">${escapeHtml(ad.title || '')}</div>
+                <div class="custom-ad-desc">${escapeHtml(ad.description || '')}</div>
+              </div>
+            </div>
+            <a class="custom-ad-cta" href="${targetUrl}" target="_blank" rel="noopener noreferrer sponsored">${ctaText}</a>
+          </div>
+        `;
+      }
+      return `
+        <div>
+          <span class="custom-ad-badge">${label}</span>
+          ${imgHtml}
+          <div class="custom-ad-title">${escapeHtml(ad.title || '')}</div>
+          <div class="custom-ad-desc" style="margin-bottom:12px;">${escapeHtml(ad.description || '')}</div>
+          <a class="custom-ad-cta" style="width:100%;" href="${targetUrl}" target="_blank" rel="noopener noreferrer sponsored">${ctaText}</a>
+        </div>
+      `;
+    };
+
+    const recordImpression = (adId) => {
+      if (!adId || recordedAdImpressions.has(adId)) return;
+      recordedAdImpressions.add(adId);
+      fetch(`/api/ads/${encodeURIComponent(adId)}/impression`, { method: 'POST' }).catch(() => {});
+    };
+
+    if (topSlot && cfg.showTopBanner !== false) {
+      const topAd = ads[0];
+      topSlot.innerHTML = renderAdCard(topAd, true);
+      topSlot.style.display = 'block';
+      recordImpression(topAd.id);
+    } else if (topSlot) {
+      topSlot.style.display = 'none';
+    }
+
+    if (sideSlot && cfg.showSidebarCard !== false) {
+      const sideAd = ads[1] || ads[0];
+      sideSlot.innerHTML = renderAdCard(sideAd, false);
+      sideSlot.style.display = 'block';
+      recordImpression(sideAd.id);
+    } else if (sideSlot) {
+      sideSlot.style.display = 'none';
+    }
+  } catch (e) {
+    if (topSlot) topSlot.style.display = 'none';
+    if (sideSlot) sideSlot.style.display = 'none';
+  }
+}
+
+function renderBlogsAndGists(config) {
+  gistsContainer = document.getElementById('gistsContainer');
+  if (!gistsContainer) return;
+  gistsContainer.innerHTML = '';
+
+  const customPosts = Array.isArray(config.blogs?.customPosts) ? config.blogs.customPosts : [];
+  customPosts.forEach(post => {
+    const card = document.createElement('div');
+    card.style.background = 'var(--panel)';
+    card.style.border = '1px solid var(--border)';
+    card.style.padding = '14px';
+    card.style.borderRadius = 'var(--radius-md)';
+    card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+        <strong><a href="${escapeHtml(post.url || '#')}" target="_blank" rel="noopener noreferrer">${escapeHtml(post.title || 'Untitled Post')}</a></strong>
+        ${post.date ? `<span style="color:var(--muted);font-size:0.85rem;">${escapeHtml(post.date)}</span>` : ''}
+      </div>
+      <div style="color:var(--muted);font-size:0.95rem;">${escapeHtml(post.summary || '')}</div>
+    `;
+    gistsContainer.appendChild(card);
+  });
+
+  if (config.blogs?.showGithubGists !== false) {
+    loadGists(config.profile?.gitHubUser, customPosts.length > 0);
+  }
 }
 
 /* =========== INITIALIZATION ENTRY POINT =========== */
 document.addEventListener('DOMContentLoaded', async () => {
-  // First, initialize foundational controls with fallback config
   initTheme();
   updateTime();
   setInterval(updateTime, 60000);
@@ -1027,7 +1461,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   initProjectSearch();
   initCookieConsent();
 
-  // Setup modal close hooks for click-away
   const privacyBackdrop = document.getElementById('privacyBackdrop');
   if (privacyBackdrop) {
     privacyBackdrop.addEventListener('click', (ev) => {
@@ -1036,23 +1469,42 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // Hydrate page with default config first
-  hydratePage(activeConfig);
+  hydratePage(activeConfig, false);
 
-  // Now, attempt to fetch config.json from local host
+  // Fetch dynamic config from Python + MongoDB Atlas API, with config.json fallback
+  let hydrated = false;
   try {
-    const res = await fetch('./config.json');
-    if (res.ok) {
-      const fetched = await res.json();
-      activeConfig = { ...DEFAULT_CONFIG, ...fetched };
-      // Hydrate page with remote updates
-      hydratePage(activeConfig);
-      console.log('Page successfully hydrated from config.json');
+    const apiRes = await fetch('/api/config');
+    if (apiRes.ok) {
+      const payload = await apiRes.json();
+      if (payload && payload.config) {
+        activeConfig = { ...DEFAULT_CONFIG, ...payload.config };
+        hydratePage(activeConfig, true);
+        hydrated = true;
+        console.log(`Page hydrated from /api/config (source: ${payload.source})`);
+      }
     }
   } catch (e) {
-    console.log('Unable to fetch config.json (expected in local file:// setup). Working with default configuration preset.');
+    console.log('API /api/config unavailable, trying config.json fallback.');
   }
 
-  // Initialize GSAP ScrollTrigger wow animations EXACTLY ONCE after final hydration is complete
+  if (!hydrated) {
+    try {
+      const res = await fetch('./config.json');
+      if (res.ok) {
+        const fetched = await res.json();
+        activeConfig = { ...DEFAULT_CONFIG, ...fetched };
+        hydratePage(activeConfig, true);
+        hydrated = true;
+        console.log('Page hydrated from config.json');
+      }
+    } catch (e) {
+      console.log('Unable to fetch config.json. Working with default configuration preset.');
+      renderBlogsAndGists(activeConfig);
+    }
+  }
+
+  // Initialize GSAP ScrollTrigger animations after final hydration
   setTimeout(initAnimations, 100);
 });
 
@@ -1085,11 +1537,6 @@ function initAnimations() {
   gsap.fromTo('.notch-inner',
     { y: -60, autoAlpha: 0 },
     { y: 0, autoAlpha: 1, duration: 0.9, ease: 'power3.out' }
-  );
-
-  gsap.fromTo('.chat-window',
-    { scale: 0.96, autoAlpha: 0 },
-    { scale: 1, autoAlpha: 1, duration: 0.8, delay: 0.2, ease: 'back.out(1.2)' }
   );
 
   // Animate sidebar elements — but ONLY those that exist and are NOT the profile panel
