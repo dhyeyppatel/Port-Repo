@@ -13,6 +13,21 @@
   to = "/admin.html"
   status = 200
 
+[[redirects]]
+  from = "/ct"
+  to = "/commonthread/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/ct/*"
+  to = "/commonthread/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/commonthread"
+  to = "/commonthread/index.html"
+  status = 200
+
 # Optional: Proxy /api/* to a separately hosted FastAPI backend (Vercel, Render, Koyeb, etc.)
 # Uncomment and replace the URL below with your deployed backend URL:
 # [[redirects]]

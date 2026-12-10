@@ -42,6 +42,32 @@ body {
   letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  transition: background 0.3s var(--ease);
+}
+
+/* Bifurcated Admin Theme for CommonThread */
+body[data-admin-mode="commonthread"] {
+  --bg: #05050a;
+  --bg-elevated: #14141f;
+  --bg-grouped: #1d1d2d;
+  --accent: #a78bfa;
+  --accent-btn: #7c5cff;
+  --accent-btn-hover: #6d4aff;
+  --border: rgba(167, 139, 250, 0.18);
+  --border-subtle: rgba(167, 139, 250, 0.1);
+  background: radial-gradient(ellipse 80% 50% at 50% -15%, rgba(139, 116, 255, 0.2), transparent 65%), var(--bg);
+}
+
+body[data-admin-mode="commonthread"] .topbar {
+  background: rgba(16, 16, 26, 0.8);
+}
+
+.tab-btn[data-tab="commonthread"] {
+  margin-top: 4px;
+  margin-bottom: 4px;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
 }
 
 .muted {

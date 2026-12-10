@@ -12,6 +12,10 @@
     {
       "src": "*.{html,css,js,json,txt,xml,pdf}",
       "use": "@vercel/static"
+    },
+    {
+      "src": "commonthread/*",
+      "use": "@vercel/static"
     }
   ],
   "routes": [
@@ -26,6 +30,18 @@
     {
       "src": "/admin",
       "dest": "/admin.html"
+    },
+    {
+      "src": "/ct/?",
+      "dest": "/commonthread/index.html"
+    },
+    {
+      "src": "/commonthread/?",
+      "dest": "/commonthread/index.html"
+    },
+    {
+      "src": "/commonthread/(.*)",
+      "dest": "/commonthread/$1"
     },
     {
       "src": "/",
