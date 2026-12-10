@@ -1,4 +1,5 @@
 const TOKEN_KEY = 'portfolio_admin_token';
+const API_BASE_KEY = 'portfolio_api_base';
 
 let configData = null;
 let currentTab = 'profile';
@@ -21,6 +22,32 @@ function getToken() {
 function setToken(token) {
   if (token) localStorage.setItem(TOKEN_KEY, token);
   else localStorage.removeItem(TOKEN_KEY);
+}
+
+function getApiBase() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const fromQuery = params.get('api');
+    if (fromQuery !== null) {
+      const cleaned = fromQuery.trim().replace(/\/+$/, '');
+      if (cleaned) localStorage.setItem(API_BASE_KEY, cleaned);
+      else localStorage.removeItem(API_BASE_KEY);
+    }
+    return (localStorage.getItem(API_BASE_KEY) || '').trim().replace(/\/+$/, '');
+  } catch {
+    return '';
+  }
+}
+
+function setApiBase(url) {
+  const cleaned = (url || '').trim().replace(/\/+$/, '');
+  if (cleaned) localStorage.setItem(API_BASE_KEY, cleaned);
+  else localStorage.removeItem(API_BASE_KEY);
+}
+
+function apiUrl(path) {
+  const base = getApiBase();
+  return base && path.startsWith('/') ? `${base}${path}` : path;
 }
 
 function showToast(msg, type = 'success') {
@@ -53,7 +80,7 @@ async function apiFetch(url, options = {}) {
   if (!(options.body instanceof FormData) && !headers['Content-Type'] && options.body) {
     headers['Content-Type'] = 'application/json';
   }
-  const res = await fetch(url, { ...options, headers });
+  const res = await fetch(apiUrl(url), { ...options, headers });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.detail || `Request failed (${res.status})`);
@@ -63,8 +90,9 @@ async function apiFetch(url, options = {}) {
 
 async function checkHealth() {
   const pills = [document.getElementById('loginDbStatus'), document.getElementById('dbStatusBadge')];
+  const endpointBox = document.getElementById('apiEndpointBox');
   try {
-    const res = await fetch('/api/health');
+    const res = await fetch(apiUrl('/api/health'));
     const data = await res.json();
     pills.forEach(el => {
       if (!el) return;
@@ -80,9 +108,10 @@ async function checkHealth() {
   } catch {
     pills.forEach(el => {
       if (!el) return;
-      el.textContent = 'API Offline';
+      el.textContent = 'API Offline (Static host — set Backend URL below)';
       el.className = 'db-pill err';
     });
+    if (endpointBox) endpointBox.open = true;
   }
 }
 
@@ -1138,4 +1167,26 @@ function renderJsonTab() {
   });
 }
 
+function initApiEndpointBox() {
+  const input = document.getElementById('apiBaseInput');
+  const saveBtn = document.getElementById('saveApiBaseBtn');
+  const clearBtn = document.getElementById('clearApiBaseBtn');
+  if (!input) return;
+  input.value = getApiBase();
+  if (saveBtn) {
+    saveBtn.addEventListener('click', () => {
+      setApiBase(input.value);
+      checkHealth();
+    });
+  }
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      input.value = '';
+      setApiBase('');
+      checkHealth();
+    });
+  }
+}
+
+initApiEndpointBox();
 initAuth();
