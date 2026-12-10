@@ -32,7 +32,20 @@
         <div id="loginError" class="error-msg" hidden></div>
         <button type="submit" id="loginBtn" class="btn primary full">Sign In</button>
       </form>
-      <a href="/" class="back-link">&larr; Back to Portfolio</a>
+
+      <details id="apiEndpointBox" style="margin-top:16px;text-align:left;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:rgba(255,255,255,0.02);">
+        <summary style="cursor:pointer;font-size:0.84rem;color:var(--muted);font-weight:600;">Backend API URL (for Netlify / GitHub Pages)</summary>
+        <div class="field" style="margin-top:10px;margin-bottom:8px;">
+          <label for="apiBaseInput" style="font-size:0.78rem;">FastAPI / Vercel Backend URL (leave empty for same-origin)</label>
+          <input id="apiBaseInput" type="url" placeholder="https://your-backend.vercel.app" />
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="saveApiBaseBtn" class="btn sm primary">Save &amp; Retry</button>
+          <button type="button" id="clearApiBaseBtn" class="btn sm ghost">Reset</button>
+        </div>
+      </details>
+
+      <a href="./" class="back-link">&larr; Back to Portfolio</a>
     </div>
   </div>
 
@@ -46,7 +59,7 @@
       </div>
       <div class="topbar-actions">
         <span id="dirtyBadge" class="dirty-badge" hidden>Unsaved changes</span>
-        <a href="/" target="_blank" rel="noopener" class="btn ghost">View Site</a>
+        <a href="./" target="_blank" rel="noopener" class="btn ghost">View Site</a>
         <button id="saveAllBtn" class="btn primary">Save All Changes</button>
         <button id="logoutBtn" class="btn danger-ghost">Logout</button>
       </div>

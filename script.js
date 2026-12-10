@@ -1324,12 +1324,33 @@ function hydratePage(config, isRemoteHydration = false) {
 
 const recordedAdImpressions = new Set();
 
+function getBackendBaseUrl(config) {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const fromQuery = params.get('api');
+    if (fromQuery) return fromQuery.trim().replace(/\/+$/, '');
+    const stored = localStorage.getItem('portfolio_api_base');
+    if (stored && stored.trim()) return stored.trim().replace(/\/+$/, '');
+  } catch (e) {}
+  return (config?.apiBaseUrl || '').trim().replace(/\/+$/, '');
+}
+
+function isStaticOnlyHost(backendBase) {
+  if (backendBase) return false;
+  try {
+    return window.location.hostname.endsWith('github.io');
+  } catch (e) {
+    return false;
+  }
+}
+
 async function loadCustomAds(config) {
   const topSlot = document.getElementById('customAdTop');
   const sideSlot = document.getElementById('customAdSidebar');
   const cfg = config.customAds || {};
+  const backendBase = getBackendBaseUrl(config);
 
-  if (!cfg.enabled) {
+  if (!cfg.enabled || isStaticOnlyHost(backendBase)) {
     if (topSlot) topSlot.style.display = 'none';
     if (sideSlot) sideSlot.style.display = 'none';
     return;
@@ -1337,7 +1358,7 @@ async function loadCustomAds(config) {
 
   try {
     const placement = encodeURIComponent(cfg.placement || 'website');
-    const res = await fetch(`/api/ads/serve?placement=${placement}`);
+    const res = await fetch(`${backendBase}/api/ads/serve?placement=${placement}`);
     if (!res.ok) return;
     const data = await res.json();
     const ads = Array.isArray(data.ads) ? data.ads : [];
@@ -1396,7 +1417,7 @@ async function loadCustomAds(config) {
     const recordImpression = (adId) => {
       if (!adId || recordedAdImpressions.has(adId)) return;
       recordedAdImpressions.add(adId);
-      fetch(`/api/ads/${encodeURIComponent(adId)}/impression`, { method: 'POST' }).catch(() => {});
+      fetch(`${backendBase}/api/ads/${encodeURIComponent(adId)}/impression`, { method: 'POST' }).catch(() => {});
     };
 
     if (topSlot && cfg.showTopBanner !== false) {
@@ -1473,19 +1494,22 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Fetch dynamic config from Python + MongoDB Atlas API, with config.json fallback
   let hydrated = false;
-  try {
-    const apiRes = await fetch('/api/config');
-    if (apiRes.ok) {
-      const payload = await apiRes.json();
-      if (payload && payload.config) {
-        activeConfig = { ...DEFAULT_CONFIG, ...payload.config };
-        hydratePage(activeConfig, true);
-        hydrated = true;
-        console.log(`Page hydrated from /api/config (source: ${payload.source})`);
+  const initialBackendBase = getBackendBaseUrl(activeConfig);
+  if (!isStaticOnlyHost(initialBackendBase)) {
+    try {
+      const apiRes = await fetch(`${initialBackendBase}/api/config`);
+      if (apiRes.ok) {
+        const payload = await apiRes.json();
+        if (payload && payload.config) {
+          activeConfig = { ...DEFAULT_CONFIG, ...payload.config };
+          hydratePage(activeConfig, true);
+          hydrated = true;
+          console.log(`Page hydrated from /api/config (source: ${payload.source})`);
+        }
       }
+    } catch (e) {
+      console.log('API /api/config unavailable, trying config.json fallback.');
     }
-  } catch (e) {
-    console.log('API /api/config unavailable, trying config.json fallback.');
   }
 
   if (!hydrated) {
@@ -1494,6 +1518,19 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (res.ok) {
         const fetched = await res.json();
         activeConfig = { ...DEFAULT_CONFIG, ...fetched };
+        const cfgBackend = getBackendBaseUrl(activeConfig);
+        if (cfgBackend && cfgBackend !== initialBackendBase) {
+          try {
+            const remoteRes = await fetch(`${cfgBackend}/api/config`);
+            if (remoteRes.ok) {
+              const payload = await remoteRes.json();
+              if (payload && payload.config) {
+                activeConfig = { ...DEFAULT_CONFIG, ...payload.config };
+                console.log(`Page hydrated from remote ${cfgBackend}/api/config`);
+              }
+            }
+          } catch (e) {}
+        }
         hydratePage(activeConfig, true);
         hydrated = true;
         console.log('Page hydrated from config.json');
