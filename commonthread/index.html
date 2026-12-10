@@ -27,6 +27,14 @@
   </div>
 
   <main class="stage" id="stage">
+    <!-- Conditional Back to Portfolio button (shown only when arriving from Portfolio) -->
+    <a id="backToPortfolio" class="ct-back-btn" href="/" hidden>&larr; Portfolio</a>
+
+    <!-- Auto-scrolling Marquee Strip -->
+    <div id="ctMarquee" class="marquee-strip pos-bottom" aria-label="Announcements" hidden>
+      <div id="ctMarqueeTrack" class="marquee-track"></div>
+    </div>
+
     <!-- Dynamic SVG Threads Layer -->
     <svg class="threads-svg" id="threadsSvg" aria-hidden="true">
       <defs>

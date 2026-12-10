@@ -256,6 +256,17 @@
       "showGroundLight": true,
       "showStars": true
     },
+    "marquee": {
+      "enabled": true,
+      "position": "bottom",
+      "speedSeconds": 28,
+      "items": [
+        "One Brand. Infinite Possibilities.",
+        "Apps • Websites • Scripts • Bots • Softwares",
+        "CommonThread Ecosystem by Dhyey Patel",
+        "Tap any orbiting orb to explore projects"
+      ]
+    },
     "nodes": [
       {
         "id": "apps",

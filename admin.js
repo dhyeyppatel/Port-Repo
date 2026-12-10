@@ -547,7 +547,7 @@ function renderProjectsTab() {
             <div class="field"><label>Title</label><input type="text" data-proj="${idx}.title" value="${esc(proj.title)}" /></div>
             <div class="field"><label>Subtitle / Tech</label><input type="text" data-proj="${idx}.subtitle" value="${esc(proj.subtitle)}" /></div>
             <div class="field">
-              <label>Category / Balloon</label>
+              <label>Category / Orb</label>
               <input type="text" list="projCategoryList" data-proj="${idx}.category" value="${esc(proj.category || '')}" placeholder="Apps, Websites, Scripts, Softwares, Bots..." />
             </div>
             <div class="field"><label>Use / Live URL</label><input type="url" data-proj="${idx}.liveUrl" value="${esc(proj.liveUrl || '')}" placeholder="https://..." /></div>
@@ -630,7 +630,16 @@ function renderCommonThreadTab() {
   if (!configData.commonthread.theme) {
     configData.commonthread.theme = {};
   }
+  if (!configData.commonthread.marquee) {
+    configData.commonthread.marquee = {
+      enabled: true,
+      position: 'bottom',
+      speedSeconds: 28,
+      items: [],
+    };
+  }
   const ct = configData.commonthread;
+  const mq = ct.marquee;
   const th = {
     bg: '#030306',
     accent: '#8b74ff',
@@ -648,9 +657,10 @@ function renderCommonThreadTab() {
   editorArea.innerHTML = `
     <div class="section-header">
       <h2>CommonThread Studio (/ct)</h2>
-      <div style="display:flex;gap:8px;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <a href="/ct" target="_blank" rel="noopener" class="btn sm ghost">Open /ct</a>
-        <button type="button" id="addCtNodeBtn" class="btn">+ Add Balloon</button>
+        <button type="button" id="resetCtColorsBtn" class="btn sm">Reset Colors to Default</button>
+        <button type="button" id="addCtNodeBtn" class="btn">+ Add Orb</button>
         <button class="btn primary sm" onclick="saveAllConfig()">Save</button>
       </div>
     </div>
@@ -701,14 +711,40 @@ function renderCommonThreadTab() {
       </div>
     </div>
 
-    <div class="sub-heading">Floating Balloons / Nodes (${nodes.length})</div>
-    <p class="muted" style="margin-bottom:14px;">Add, remove, or reorder the balloons connected to the CommonThread logo. Each balloon can use a custom Icon URL or a preset icon.</p>
+    <div class="sub-heading">Marquee / Announcement Ticker</div>
+    <div class="toggle-row">
+      <span>Show Auto-Scrolling Marquee Strip</span>
+      <label class="switch">
+        <input type="checkbox" data-bind="commonthread.marquee.enabled" ${mq.enabled !== false ? 'checked' : ''} />
+        <span class="switch-slider"></span>
+      </label>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Position</label>
+        <select data-bind="commonthread.marquee.position">
+          <option value="bottom" ${(mq.position || 'bottom') === 'bottom' ? 'selected' : ''}>Bottom</option>
+          <option value="top" ${mq.position === 'top' ? 'selected' : ''}>Top</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Scroll Duration (seconds — lower is faster)</label>
+        <input type="text" data-bind="commonthread.marquee.speedSeconds" value="${esc(mq.speedSeconds || 28)}" placeholder="28" />
+      </div>
+    </div>
+    <div class="field">
+      <label>Marquee Announcements (one per line)</label>
+      <textarea id="ctMarqueeItems" style="min-height:96px;" placeholder="One Brand. Infinite Possibilities.">${esc((mq.items || []).join('\n'))}</textarea>
+    </div>
+
+    <div class="sub-heading">Orbiting Orbs / Nodes (${nodes.length})</div>
+    <p class="muted" style="margin-bottom:14px;">Add, remove, or reorder the orbs orbiting the CommonThread logo. Each orb can use a custom Icon URL or a preset icon.</p>
 
     <div class="item-list">
       ${nodes.map((node, idx) => `
         <div class="item-card">
           <div class="item-card-head">
-            <strong>Balloon #${idx + 1}: ${esc(node.label || 'Untitled')}</strong>
+            <strong>Orb #${idx + 1}: ${esc(node.label || 'Untitled')}</strong>
             <div class="item-card-actions">
               <button type="button" class="btn sm" data-move-ct="${idx}:-1" ${idx === 0 ? 'disabled' : ''}>&uarr;</button>
               <button type="button" class="btn sm" data-move-ct="${idx}:1" ${idx === nodes.length - 1 ? 'disabled' : ''}>&darr;</button>
@@ -716,7 +752,7 @@ function renderCommonThreadTab() {
             </div>
           </div>
           <div class="grid-2">
-            <div class="field"><label>Balloon Label</label><input type="text" data-ct-node="${idx}.label" value="${esc(node.label)}" /></div>
+            <div class="field"><label>Orb Label</label><input type="text" data-ct-node="${idx}.label" value="${esc(node.label)}" /></div>
             <div class="field"><label>Badge</label><input type="text" data-ct-node="${idx}.badge" value="${esc(node.badge)}" /></div>
             <div class="field">
               <label>Preset Icon (fallback)</label>
@@ -762,6 +798,17 @@ function renderCommonThreadTab() {
     });
   });
 
+  const marqueeArea = document.getElementById('ctMarqueeItems');
+  if (marqueeArea) {
+    marqueeArea.addEventListener('input', () => {
+      configData.commonthread.marquee.items = marqueeArea.value
+        .split(/\r?\n/)
+        .map(s => s.trim())
+        .filter(Boolean);
+      markDirty(true);
+    });
+  }
+
   editorArea.querySelectorAll('[data-del-ct]').forEach(btn => {
     btn.addEventListener('click', () => {
       configData.commonthread.nodes.splice(Number(btn.dataset.delCt), 1);
@@ -783,11 +830,31 @@ function renderCommonThreadTab() {
     });
   });
 
+  const resetCtColorsBtn = document.getElementById('resetCtColorsBtn');
+  if (resetCtColorsBtn) {
+    resetCtColorsBtn.addEventListener('click', () => {
+      configData.commonthread.theme = {
+        bg: '#030306',
+        accent: '#8b74ff',
+        accentSoft: '#a78bfa',
+        accentBright: '#ddd6fe',
+        text: '#ffffff',
+        muted: '#9ca3af',
+        showGroundLight: true,
+        showStars: true,
+      };
+      markDirty(true);
+      renderCommonThreadTab();
+      showToast('CommonThread colors reset to default (click Save to persist).', 'success');
+    });
+  }
+
   document.getElementById('addCtNodeBtn').addEventListener('click', () => {
     configData.commonthread.nodes.push({
       id: `node_${Date.now()}`,
-      label: 'New Category',
+      label: 'New Orb',
       icon: 'code',
+      iconUrl: '',
       category: 'Scripts',
       badge: 'Category',
       description: 'Projects in this category.',
@@ -1066,7 +1133,10 @@ function renderThemeTab() {
   editorArea.innerHTML = `
     <div class="section-header">
       <h2>Theme &amp; Color Palette</h2>
-      <button class="btn primary sm" onclick="saveAllConfig()">Save</button>
+      <div style="display:flex;gap:8px;">
+        <button type="button" id="resetPortfolioColorsBtn" class="btn sm">Reset Colors to Default</button>
+        <button class="btn primary sm" onclick="saveAllConfig()">Save</button>
+      </div>
     </div>
 
     <div class="grid-2">
@@ -1101,6 +1171,34 @@ function renderThemeTab() {
     </div>
   `;
   bindInputs(editorArea);
+  const resetBtn = document.getElementById('resetPortfolioColorsBtn');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      configData.theme = {
+        defaultMode: 'dark',
+        matrixColor: '#39ff14',
+        dark: {
+          bgFrom: '#05070A',
+          bgTo: '#0D1117',
+          accent: '#3ABEFF',
+          accent2: '#98D6FF',
+          text: '#DEE3E8',
+          muted: '#B0B7C3',
+        },
+        light: {
+          bgFrom: '#F8FAFC',
+          bgTo: '#E2E8F0',
+          accent: '#4F46E5',
+          accent2: '#9333EA',
+          text: '#0F172A',
+          muted: '#64748B',
+        },
+      };
+      markDirty(true);
+      renderThemeTab();
+      showToast('Portfolio colors reset to default (click Save to persist).', 'success');
+    });
+  }
 }
 
 /* =========== TAB 8: BLOGS & GISTS =========== */
