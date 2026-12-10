@@ -15,6 +15,17 @@ const DEFAULT_CT_CONFIG = {
     showGroundLight: true,
     showStars: true,
   },
+  marquee: {
+    enabled: true,
+    position: 'bottom',
+    speedSeconds: 28,
+    items: [
+      'One Brand. Infinite Possibilities.',
+      'Apps • Websites • Scripts • Bots • Softwares',
+      'CommonThread Ecosystem by Dhyey Patel',
+      'Tap any orbiting orb to explore projects',
+    ],
+  },
   nodes: [
     { id: 'apps', label: 'Apps', icon: 'mobile', category: 'Apps', badge: 'Mobile & Android', description: 'Native Android, Flutter, and mobile utility applications.' },
     { id: 'websites', label: 'Websites', icon: 'globe', category: 'Websites', badge: 'Web Platforms', description: 'Full-stack web apps, dashboards, and interactive sites.' },
@@ -126,10 +137,44 @@ function applyCommonThreadTheme(themeCfg = {}) {
   if (stars) stars.style.display = t.showStars === false ? 'none' : '';
 }
 
+function renderMarquee(marqueeCfg = {}) {
+  const strip = document.getElementById('ctMarquee');
+  const track = document.getElementById('ctMarqueeTrack');
+  if (!strip || !track) return;
+
+  const m = { ...DEFAULT_CT_CONFIG.marquee, ...marqueeCfg };
+  const items = Array.isArray(m.items)
+    ? m.items.map(s => String(s || '').trim()).filter(Boolean)
+    : [];
+
+  if (!m.enabled || items.length === 0) {
+    strip.hidden = true;
+    track.innerHTML = '';
+    return;
+  }
+
+  strip.hidden = false;
+  strip.classList.remove('pos-top', 'pos-bottom');
+  strip.classList.add(m.position === 'top' ? 'pos-top' : 'pos-bottom');
+
+  const duration = Math.max(6, Math.min(120, Number(m.speedSeconds) || 28));
+  strip.style.setProperty('--marquee-duration', `${duration}s`);
+
+  const groupHtml = `<div class="marquee-group">${items
+    .map(text => `<span class="marquee-item"><span class="marquee-dot" aria-hidden="true"></span>${esc(text)}</span>`)
+    .join('')}</div>`;
+
+  // Exact-duplicated content for seamless translateX(-50%) loop
+  track.innerHTML = `${groupHtml}<div class="marquee-group" aria-hidden="true">${items
+    .map(text => `<span class="marquee-item"><span class="marquee-dot"></span>${esc(text)}</span>`)
+    .join('')}</div>`;
+}
+
 function renderCommonThread(config) {
   currentConfig = config || {};
   const ct = { ...DEFAULT_CT_CONFIG, ...(config.commonthread || {}) };
   applyCommonThreadTheme(ct.theme);
+  renderMarquee(ct.marquee);
 
   const nodes = Array.isArray(ct.nodes) ? ct.nodes : DEFAULT_CT_CONFIG.nodes;
 
@@ -144,11 +189,29 @@ function renderCommonThread(config) {
 
   if (hubIcon) {
     const logoUrl = (ct.centerLogoUrl || '').trim();
+    hubIcon.style.width = '';
     if (logoUrl) {
+      hubIcon.classList.add('has-custom-logo');
       hubIcon.innerHTML = `<img src="${esc(logoUrl)}" alt="CommonThread Logo" />`;
       const img = hubIcon.querySelector('img');
-      if (img) img.onerror = () => { hubIcon.innerHTML = DEFAULT_HUB_SVG; };
+      if (img) {
+        img.onload = () => {
+          if (img.naturalWidth && img.naturalHeight) {
+            const ratio = img.naturalWidth / img.naturalHeight;
+            const boxH = hubIcon.offsetHeight || 96;
+            const adaptedW = Math.round(Math.max(64, Math.min(168, boxH * ratio)));
+            hubIcon.style.width = `${adaptedW}px`;
+            updateThreadPathsOnly();
+          }
+        };
+        img.onerror = () => {
+          hubIcon.classList.remove('has-custom-logo');
+          hubIcon.style.width = '';
+          hubIcon.innerHTML = DEFAULT_HUB_SVG;
+        };
+      }
     } else {
+      hubIcon.classList.remove('has-custom-logo');
       hubIcon.innerHTML = DEFAULT_HUB_SVG;
     }
   }
@@ -180,48 +243,89 @@ function renderCommonThread(config) {
       if (iconImg) iconImg.onerror = () => { iconImg.parentElement.innerHTML = fallbackSvg; };
     }
 
-    btn.addEventListener('mouseenter', () => setActiveThread(idx, true));
-    btn.addEventListener('mouseleave', () => setActiveThread(idx, false));
-    btn.addEventListener('focus', () => setActiveThread(idx, true));
-    btn.addEventListener('blur', () => setActiveThread(idx, false));
+    btn.addEventListener('mouseenter', () => {
+      isOrbitPaused = true;
+      setActiveThread(idx, true);
+    });
+    btn.addEventListener('mouseleave', () => {
+      isOrbitPaused = false;
+      setActiveThread(idx, false);
+    });
+    btn.addEventListener('focus', () => {
+      isOrbitPaused = true;
+      setActiveThread(idx, true);
+    });
+    btn.addEventListener('blur', () => {
+      isOrbitPaused = false;
+      setActiveThread(idx, false);
+    });
     btn.addEventListener('click', () => openCategoryModal(node));
 
     nodesLayer.appendChild(btn);
   });
 
   nodeCards = Array.from(nodesLayer.querySelectorAll('.node-card'));
-  requestAnimationFrame(buildThreads);
+  requestAnimationFrame(() => {
+    layoutOrbitingOrbs();
+    buildThreads();
+  });
 }
 
 let threadRefs = [];
-let mobileRafId = null;
+let orbitRafId = null;
+let orbitAngle = 0;
+let lastOrbitTs = 0;
+let isOrbitPaused = false;
+
+function layoutOrbitingOrbs() {
+  if (!stage || !hubIcon || !nodeCards.length) return;
+  const stageRect = stage.getBoundingClientRect();
+  const hubRect = hubIcon.getBoundingClientRect();
+
+  const cx = hubRect.left - stageRect.left + hubRect.width / 2;
+  const cy = hubRect.top - stageRect.top + hubRect.height / 2;
+  const isMobile = window.innerWidth <= 720;
+
+  const rx = Math.min(stageRect.width * (isMobile ? 0.37 : 0.38), isMobile ? 165 : 460);
+  const ry = Math.min(stageRect.height * (isMobile ? 0.32 : 0.36), isMobile ? 215 : 285);
+  const total = nodeCards.length;
+
+  nodeCards.forEach((card, i) => {
+    const cw = card.offsetWidth || (isMobile ? 76 : 108);
+    const ch = card.offsetHeight || (isMobile ? 76 : 108);
+    const baseAngle = -Math.PI / 2 + (i / total) * Math.PI * 2;
+    const theta = baseAngle + orbitAngle;
+
+    let x = cx + Math.cos(theta) * rx;
+    let y = cy + Math.sin(theta) * ry;
+
+    x = Math.max(cw / 2 + 10, Math.min(stageRect.width - cw / 2 - 10, x));
+    y = Math.max(ch / 2 + 12, Math.min(stageRect.height - ch / 2 - 24, y));
+
+    card.style.left = `${x.toFixed(2)}px`;
+    card.style.top = `${y.toFixed(2)}px`;
+  });
+}
 
 function computeThreadPath(hubRect, stageRect, cardRect) {
-  const hubCenterX = hubRect.left - stageRect.left + hubRect.width / 2;
-  const hubCenterY = hubRect.top - stageRect.top + hubRect.height / 2;
-  const targetCenterY = cardRect.top - stageRect.top + cardRect.height / 2;
-
-  const isBelowHub = targetCenterY >= hubCenterY;
-  const hubX = hubCenterX;
-  const hubY = isBelowHub
-    ? hubRect.top - stageRect.top + hubRect.height * 0.85
-    : hubRect.top - stageRect.top + hubRect.height * 0.25;
-
+  const hubX = hubRect.left - stageRect.left + hubRect.width / 2;
+  const hubY = hubRect.top - stageRect.top + hubRect.height / 2;
   const targetX = cardRect.left - stageRect.left + cardRect.width / 2;
-  const targetY = isBelowHub
-    ? cardRect.top - stageRect.top + 4
-    : cardRect.top - stageRect.top + cardRect.height;
+  const targetY = cardRect.top - stageRect.top + cardRect.height / 2;
 
   const dx = targetX - hubX;
   const dy = targetY - hubY;
+  const dist = Math.hypot(dx, dy) || 1;
 
-  if (Math.abs(dx) < 8) {
-    return `M ${hubX} ${hubY} L ${targetX} ${targetY}`;
-  }
-  const c1x = hubX + dx * (isBelowHub ? 0.15 : 0.22);
-  const c1y = hubY + dy * (isBelowHub ? 0.45 : 0.62);
-  const c2x = targetX - dx * (isBelowHub ? 0.08 : 0.12);
-  const c2y = targetY - dy * (isBelowHub ? 0.35 : 0.22);
+  // Gentle perpendicular bend so strings curve organically as orbs orbit
+  const nx = -dy / dist;
+  const ny = dx / dist;
+  const curve = Math.min(48, dist * 0.16);
+
+  const c1x = hubX + dx * 0.35 + nx * curve;
+  const c1y = hubY + dy * 0.35 + ny * curve;
+  const c2x = hubX + dx * 0.72 - nx * (curve * 0.45);
+  const c2y = hubY + dy * 0.72 - ny * (curve * 0.45);
   return `M ${hubX} ${hubY} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${targetX} ${targetY}`;
 }
 
@@ -238,21 +342,24 @@ function updateThreadPathsOnly() {
   });
 }
 
-function startMobileThreadLoop() {
-  if (mobileRafId) {
-    cancelAnimationFrame(mobileRafId);
-    mobileRafId = null;
+function startOrbitLoop() {
+  if (orbitRafId) {
+    cancelAnimationFrame(orbitRafId);
+    orbitRafId = null;
   }
-  if (window.innerWidth > 720) return;
-  const tick = () => {
-    if (window.innerWidth > 720) {
-      mobileRafId = null;
-      return;
+  lastOrbitTs = performance.now();
+  const tick = (now) => {
+    const dt = Math.min(0.05, (now - lastOrbitTs) / 1000);
+    lastOrbitTs = now;
+    const modalOpen = modalBackdrop && modalBackdrop.classList.contains('open');
+    if (!isOrbitPaused && !modalOpen) {
+      orbitAngle = (orbitAngle + dt * 0.11) % (Math.PI * 2);
+      layoutOrbitingOrbs();
+      updateThreadPathsOnly();
     }
-    updateThreadPathsOnly();
-    mobileRafId = requestAnimationFrame(tick);
+    orbitRafId = requestAnimationFrame(tick);
   };
-  mobileRafId = requestAnimationFrame(tick);
+  orbitRafId = requestAnimationFrame(tick);
 }
 
 function buildThreads() {
@@ -266,7 +373,6 @@ function buildThreads() {
   threadRefs = [];
 
   const ns = 'http://www.w3.org/2000/svg';
-  const isMobile = window.innerWidth <= 720;
 
   nodeCards.forEach((card, idx) => {
     const d = computeThreadPath(hubRect, stageRect, card.getBoundingClientRect());
@@ -286,25 +392,11 @@ function buildThreads() {
 
     g.appendChild(glowPath);
     g.appendChild(corePath);
-
-    if (!isMobile) {
-      const pulse = document.createElementNS(ns, 'circle');
-      pulse.setAttribute('class', 'thread-pulse');
-      pulse.setAttribute('r', '2.3');
-      const anim = document.createElementNS(ns, 'animateMotion');
-      anim.setAttribute('dur', `${3.2 + (idx % 3) * 0.7}s`);
-      anim.setAttribute('begin', `${idx * 0.35}s`);
-      anim.setAttribute('repeatCount', 'indefinite');
-      anim.setAttribute('path', d);
-      pulse.appendChild(anim);
-      g.appendChild(pulse);
-    }
-
     threadsGroup.appendChild(g);
     threadRefs.push({ card, glowPath, corePath });
   });
 
-  startMobileThreadLoop();
+  startOrbitLoop();
 }
 
 function setActiveThread(nodeIdx, active) {
@@ -433,5 +525,48 @@ async function loadSharedConfig() {
   }
 }
 
-window.addEventListener('resize', buildThreads);
+function initBackToPortfolio() {
+  const backBtn = document.getElementById('backToPortfolio');
+  if (!backBtn) return;
+
+  let cameFromPortfolio = false;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('from') === 'portfolio') {
+      cameFromPortfolio = true;
+    } else if (document.referrer) {
+      const refUrl = new URL(document.referrer);
+      const refHost = refUrl.hostname.replace(/^www\./, '').toLowerCase();
+      const curHost = window.location.hostname.replace(/^www\./, '').toLowerCase();
+      const sameSite = refHost === curHost || refHost === 'dhyey.cc';
+      const p = refUrl.pathname.replace(/\/+$/, '') || '/';
+      const isPortfolioPath = p === '/' || p === '/index.html';
+      if (sameSite && isPortfolioPath) {
+        cameFromPortfolio = true;
+      }
+    }
+  } catch {
+    cameFromPortfolio = false;
+  }
+
+  backBtn.hidden = !cameFromPortfolio;
+  if (cameFromPortfolio) {
+    backBtn.addEventListener('click', (e) => {
+      try {
+        if (document.referrer && new URL(document.referrer).origin === window.location.origin && window.history.length > 1) {
+          e.preventDefault();
+          window.history.back();
+        }
+      } catch {
+        // fallback to href="/"
+      }
+    });
+  }
+}
+
+window.addEventListener('resize', () => {
+  layoutOrbitingOrbs();
+  updateThreadPathsOnly();
+});
+initBackToPortfolio();
 loadSharedConfig();
