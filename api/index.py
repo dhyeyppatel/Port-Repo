@@ -53,6 +53,15 @@ class LoginRequest(BaseModel):
     password: str
 
 
+@app.get("/api")
+def api_root():
+    return {
+        "status": "ok",
+        "service": "Portfolio CMS & Admin API",
+        "endpoints": ["/api/health", "/api/config", "/api/auth/login", "/api/ads/serve"],
+    }
+
+
 @app.get("/api/health")
 def health_check():
     connected, message = check_db_health()
@@ -229,8 +238,8 @@ def record_custom_ad_impression(campaign_id: str):
         return {"status": "error", "detail": str(exc)}
 
 
-# Local development static file serving (Vercel handles static files via CDN)
-if os.getenv("VERCEL") != "1":
+# Static file serving (works both locally and when Vercel routes root/assets to FastAPI)
+if (BASE_DIR / "index.html").exists():
 
     @app.get("/")
     def serve_index():

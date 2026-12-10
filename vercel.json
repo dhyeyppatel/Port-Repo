@@ -1,6 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
+  "functions": {
+    "api/index.py": {
+      "includeFiles": "{index.html,admin.html,style.css,script.js,admin.js,admin.css,config.json}"
+    }
+  },
   "rewrites": [
     {
       "source": "/api/(.*)",
