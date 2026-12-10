@@ -4,11 +4,66 @@
     "description": "Interactive, terminal-inspired chatbot portfolio of Dhyey Patel, a Computer Engineering student specializing in Android Development, Telegram Chatbots, and Full-Stack Web Development.",
     "keywords": "Dhyey Patel, Dhyey, dhyeyppatel, chatbot portfolio, Android developer, Telegram bots, python-telegram-bot, Flutter developer, portfolio, computer engineering, Vadodara, Surat",
     "author": "Dhyey Patel",
-    "url": "https://www.dhyey.space"
+    "url": "https://www.dhyey.space",
+    "ogTitle": "Dhyey Patel | Interactive Chatbot Portfolio",
+    "ogDescription": "Explore Dhyey's projects, skills, and resume through an interactive chatbot and simulated terminal interface.",
+    "ogImage": "https://ar-hosting.pages.dev/1754132046937.jpg",
+    "themeColor": "#0D1117",
+    "robots": "index, follow",
+    "googleSiteVerification": "Ww5HpHiIXYz5RtsEgNAvbSNG-y4F1ebfizirf-zQyqA",
+    "googleAdsenseAccount": "ca-pub-9358238296992186"
+  },
+  "theme": {
+    "defaultMode": "dark",
+    "dark": {
+      "bgFrom": "#05070A",
+      "bgTo": "#0D1117",
+      "accent": "#3ABEFF",
+      "accent2": "#98D6FF",
+      "text": "#DEE3E8",
+      "muted": "#B0B7C3"
+    },
+    "light": {
+      "bgFrom": "#F8FAFC",
+      "bgTo": "#E2E8F0",
+      "accent": "#4F46E5",
+      "accent2": "#9333EA",
+      "text": "#0F172A",
+      "muted": "#64748B"
+    },
+    "matrixColor": "#39ff14"
+  },
+  "navigation": {
+    "brandTitle": "Portfolio Bot",
+    "statusPrefix": "Status: Online",
+    "showClock": true,
+    "navLinks": [
+      { "label": "Home", "href": "#home", "isCta": false },
+      { "label": "About", "href": "#about", "isCta": false },
+      { "label": "Projects", "href": "#projects", "isCta": false },
+      { "label": "Blogs", "href": "#blogs", "isCta": false },
+      { "label": "Resume", "href": "#contact", "isCta": true }
+    ],
+    "quickLinksTitle": "Quick Links",
+    "quickLinks": [
+      { "label": "Projects", "href": "#projects" },
+      { "label": "About", "href": "#about" },
+      { "label": "Contact", "href": "#contact" }
+    ]
   },
   "adsense": {
     "clientId": "ca-pub-9358238296992186",
-    "showPlacements": true
+    "showPlacements": true,
+    "topSlotId": "default",
+    "sidebarSlotId": "default"
+  },
+  "customAds": {
+    "enabled": true,
+    "apiBaseUrl": "https://ads.dhyey.cc",
+    "placement": "website",
+    "showTopBanner": true,
+    "showSidebarCard": true,
+    "label": "Sponsored"
   },
   "profile": {
     "name": "Dhyey Patel",
@@ -20,10 +75,45 @@
     "gitHubUser": "dhyeyppatel",
     "duolingoStreak": "500+",
     "resumeFile": "Dhyey Patel - Resume.pdf",
+    "resumeFileName": "Dhyey Patel - Resume.pdf",
     "social": {
       "github": "https://github.com/dhyeyppatel",
-      "email": "mailto:dhyeyp254@gmail.com"
+      "email": "mailto:dhyeyp254@gmail.com",
+      "linkedin": "",
+      "twitter": "",
+      "telegram": "",
+      "website": ""
     }
+  },
+  "chatbot": {
+    "botName": "Hi — I'm your portfolio bot",
+    "botSubtitle": "Type a command or use buttons below",
+    "welcomeMessage": "<strong>Hi there!</strong> I'm an interactive portfolio chatbot. I can guide you through my projects, skills, blogs, and contact details. Try the command chips below or type <code>help</code>.",
+    "inputPlaceholder": "Type a command (help / projects / about / contact / resume)",
+    "chips": [
+      { "label": "About Me", "cmd": "about", "primary": true },
+      { "label": "View Projects", "cmd": "projects", "primary": false },
+      { "label": "See Resume", "cmd": "resume", "primary": false },
+      { "label": "Hire Me", "cmd": "freelance", "primary": false },
+      { "label": "Contact", "cmd": "contact", "primary": false },
+      { "label": "Blogs", "cmd": "blogs", "primary": false }
+    ],
+    "freelance": {
+      "introMessage": "Excellent! I have experience crafting robust Telegram automation bots and responsive web apps. What kind of solution are you looking for?",
+      "options": [
+        { "label": "Telegram Bot", "key": "bot", "reply": "Great! I build custom bots using python-telegram-bot, Telethon, and Pyrogram. From database automation to integrations." },
+        { "label": "Web Site/App", "key": "web", "reply": "I design dynamic frontends and solid API integrations." },
+        { "label": "Custom Tool", "key": "custom", "reply": "Let's collaborate on building custom integrations and scripts." }
+      ],
+      "emailSubjectPrefix": "Freelance Project Inquiry: ",
+      "emailBodyTemplate": "Hi Dhyey,\n\nI want to discuss hiring you for a {type} project.\n\nDescription details:\n"
+    },
+    "customCommands": [
+      { "command": "skills", "reply": "I specialize in <strong>Python, JavaScript, Flutter, Android SDK, MongoDB</strong>, and Telegram chatbots (<code>python-telegram-bot</code>, <code>Telethon</code>, <code>Pyrogram</code>). Check the About section for the full stack!" }
+    ],
+    "enablePlayGame": true,
+    "enableTools": true,
+    "enableEasterEggs": true
   },
   "about": {
     "heading": "About",
@@ -34,6 +124,7 @@
       "When I'm not coding, I believe in continuous learning and staying active. You can often find me cycling or in the swimming pool. I'm also dedicated to expanding my horizons and am currently learning German, having maintained a <strong>500+ day streak on Duolingo</strong> to build my vocabulary. My fascination with patterns also extends to my hobbies in numerology and astrology.",
       "I am currently seeking a <strong>full-time Software Developer or an Android Developer Internship role starting in November 2025</strong>, where I can contribute to meaningful projects and continue to grow my skills."
     ],
+    "skillsHeading": "My Tech Stack",
     "skills": {
       "Languages": ["Python", "JavaScript", "HTML", "CSS"],
       "Mobile Development": ["Flutter", "Android SDK"],
@@ -46,7 +137,12 @@
   },
   "terminal": {
     "title": "Developer Profile",
-    "code": "// Developer\nconst developer = {\n    \"name\": \"Dhyey Patel\",\n    \"role\": \"Aspiring Chat Bot, Mobile & Full-Stack Developer\", \n    \"builds\": \"Bots, Mobile & Web Apps\", \n    \"skills\": [\"Python\", \"Javascript\", \"Flutter\"], \n    \"focus\": \"Real-world problem solving\"\n}\n\n// Tip: Type \"projects\" in the chat to explore projects."
+    "code": "// Developer\nconst developer = {\n    \"name\": \"Dhyey Patel\",\n    \"role\": \"Aspiring Chat Bot, Mobile & Full-Stack Developer\", \n    \"builds\": \"Bots, Mobile & Web Apps\", \n    \"skills\": [\"Python\", \"Javascript\", \"Flutter\"], \n    \"focus\": \"Real-world problem solving\"\n}\n\n// Tip: Type \"projects\" in the chat to explore projects.",
+    "defaultExpanded": true
+  },
+  "projectsSection": {
+    "title": "Projects",
+    "searchPlaceholder": "Search projects (type to filter)..."
   },
   "projects": [
     {
@@ -100,6 +196,39 @@
   ],
   "blogs": {
     "title": "Blogs & Gists",
-    "description": "Below are my public gists fetched dynamically from GitHub."
+    "description": "Below are my public gists fetched dynamically from GitHub.",
+    "showGithubGists": true,
+    "customPosts": []
+  },
+  "contact": {
+    "heading": "Contact",
+    "resumeLabel": "Resume:"
+  },
+  "cookieBanner": {
+    "enabled": true,
+    "title": "Cookie Consent",
+    "message": "We use cookies (such as third-party Google AdSense advertising cookies) to customize layouts and ads. By continuing, you agree to our cookie terms.",
+    "acceptText": "Accept",
+    "declineText": "Decline"
+  },
+  "privacy": {
+    "title": "Privacy Policy & Disclaimer",
+    "privacyHeading": "Privacy Policy",
+    "privacyParagraphs": [
+      "Your privacy is highly valued. This Privacy Policy outlines what information is collected and how it is processed on this portfolio website. We utilize Google AdSense advertisements, which serve cookies to customize the user's advertising experiences.",
+      "1. Cookies and Web Beacons: We do not host or gather direct personal identifying data, other than contact emails that you send voluntarily. However, Google AdSense uses cookies to serve ads based on your previous visits to this site or other websites. You can disable third-party cookies in your browser settings.",
+      "2. DoubleClick DART Cookies: Google's DoubleClick DART cookies enable it to display ads relevant to visitors' interests. You may choose to opt-out of DART cookies by visiting the Google Ad network privacy resource."
+    ],
+    "disclaimerHeading": "Disclaimer",
+    "disclaimerText": "The contents of this portfolio are provided on an \"as is\" basis. While we attempt to maintain correct details, we make no representations or warranties about the completeness or accuracy of any information, products, or external links provided. Reliance placed on this material is strictly at your own discretion."
+  },
+  "footer": {
+    "copyrightText": "Dhyey Patel © 2026",
+    "links": [
+      { "label": "Home", "href": "#home" },
+      { "label": "About", "href": "#about" },
+      { "label": "Projects", "href": "#projects" }
+    ],
+    "showPrivacyLink": true
   }
 }

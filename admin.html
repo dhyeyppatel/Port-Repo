@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Admin Panel | Portfolio CMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <!-- Login Overlay -->
+  <div id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="login-badge">Portfolio CMS</div>
+      <h1>Admin Panel</h1>
+      <p class="muted">Sign in to customize every part of your portfolio in real time.</p>
+
+      <div id="loginDbStatus" class="db-pill checking">Checking database...</div>
+
+      <form id="loginForm" class="login-form">
+        <div class="field">
+          <label for="loginUser">Username</label>
+          <input id="loginUser" type="text" autocomplete="username" required placeholder="admin" />
+        </div>
+        <div class="field">
+          <label for="loginPass">Password</label>
+          <input id="loginPass" type="password" autocomplete="current-password" required placeholder="••••••••" />
+        </div>
+        <div id="loginError" class="error-msg" hidden></div>
+        <button type="submit" id="loginBtn" class="btn primary full">Sign In</button>
+      </form>
+      <a href="/" class="back-link">&larr; Back to Portfolio</a>
+    </div>
+  </div>
+
+  <!-- Admin Dashboard -->
+  <div id="dashboard" class="dashboard" hidden>
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="brand-dot"></span>
+        <strong>Portfolio Admin</strong>
+        <span id="dbStatusBadge" class="db-pill checking">DB: Checking...</span>
+      </div>
+      <div class="topbar-actions">
+        <span id="dirtyBadge" class="dirty-badge" hidden>Unsaved changes</span>
+        <a href="/" target="_blank" rel="noopener" class="btn ghost">View Site</a>
+        <button id="saveAllBtn" class="btn primary">Save All Changes</button>
+        <button id="logoutBtn" class="btn danger-ghost">Logout</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="sidebar" id="sidebarTabs" role="tablist">
+        <button class="tab-btn active" data-tab="profile">Profile &amp; Social</button>
+        <button class="tab-btn" data-tab="about">About &amp; Skills</button>
+        <button class="tab-btn" data-tab="projects">Projects</button>
+        <button class="tab-btn" data-tab="chatbot">Chatbot &amp; Commands</button>
+        <button class="tab-btn" data-tab="terminal">Terminal</button>
+        <button class="tab-btn" data-tab="navigation">Navigation &amp; Footer</button>
+        <button class="tab-btn" data-tab="theme">Theme &amp; Colors</button>
+        <button class="tab-btn" data-tab="blogs">Blogs &amp; Gists</button>
+        <button class="tab-btn" data-tab="seo">SEO &amp; AdSense</button>
+        <button class="tab-btn" data-tab="privacy">Privacy &amp; Cookies</button>
+        <button class="tab-btn" data-tab="json">Raw JSON &amp; Backup</button>
+      </aside>
+
+      <main class="editor-area" id="editorArea">
+        <!-- Panels rendered dynamically by admin.js -->
+      </main>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="admin.js"></script>
+</body>
+</html>

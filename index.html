@@ -75,12 +75,12 @@
         <div id="avatar" class="avatar" title="Open profile"></div>
         <div class="titles">
           <!-- H1 Heading Tag (SEO Optimization) -->
-          <h1 class="title">Portfolio Bot</h1>
+          <h1 id="brandTitle" class="title">Portfolio Bot</h1>
           <div id="timeText" class="sub">Status: Online • --:--</div>
         </div>
       </div>
 
-      <nav class="top" aria-label="top navigation">
+      <nav id="topNav" class="top" aria-label="top navigation">
         <a href="#home">Home</a>
         <a href="#about">About</a>
         <a href="#projects">Projects</a>
@@ -88,7 +88,7 @@
         <a id="navResume" href="#contact" class="cta" title="Go to resume section">Resume</a>
       </nav>
 
-      <div style="display:flex;align-items:center;gap:12px">
+      <div class="header-right">
         <div id="themeToggle" class="theme-toggle" title="Toggle theme" role="button" aria-pressed="false">
           <div class="knob"></div>
         </div>
@@ -109,11 +109,12 @@
         <div id="profileName" class="name">Dhyey Patel</div>
         <div id="profileRole" class="role">Final year Computer Engineering Student</div>
         <div style="margin-top:8px;color:var(--muted)">Email: <a id="profileEmail" href="mailto:dhyeyp254@gmail.com">dhyeyp254@gmail.com</a></div>
+        <div id="profileSocialLinks" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;"></div>
       </div>
     </div>
 
-    <hr style="border:none;border-top:1px solid var(--profile-border);margin:12px 0">
-    <div style="color:var(--muted);font-size:14px;margin-bottom:8px">Navigate Section</div>
+    <hr style="border:none;border-top:1px solid var(--border);margin:16px 0" class="profile-sep">
+    <div class="profile-nav-label">Navigate</div>
     <div class="profile-actions">
       <a class="chip" href="#home">Home</a>
       <a class="chip" href="#about">About</a>
@@ -126,6 +127,9 @@
   <!-- Main Container Grid -->
   <main class="container" id="home">
     
+    <!-- Top Custom Ad Banner (ads.dhyey.cc) -->
+    <div class="custom-ad-slot custom-ad-top" id="customAdTop" style="grid-column: 1 / -1; display: none;"></div>
+
     <!-- Top Responsive Ad Placement (AdSense Optimized Layout) -->
     <div class="ad-placement" id="adTopPlacement" style="grid-column: 1 / -1; display: none;">
       <div class="ad-label">Advertisement</div>
@@ -140,37 +144,36 @@
       </script>
     </div>
 
-    <!-- Chatbot Window -->
-    <section class="chat-window" aria-label="portfolio chat">
-      <div class="chat-header">
-        <div id="botAvatar" class="bot-avatar" title="Open profile"></div>
-        <div>
-          <div style="font-weight:700">Hi — I'm your portfolio bot</div>
-          <div class="bot-meta">Type a command or use buttons below</div>
+    <!-- Hero & Terminal Showcase Grid -->
+    <div class="hero-grid">
+      <section class="hero-card" aria-label="Developer Introduction">
+        <div class="hero-top">
+          <div id="heroAvatar" class="hero-avatar"></div>
+          <div>
+            <span id="heroStatusBadge" class="hero-badge">Status: Online</span>
+            <h2 id="heroName" class="hero-name">Dhyey Patel</h2>
+            <p id="heroRole" class="hero-role">Final year Computer Engineering Student</p>
+          </div>
         </div>
-      </div>
 
-      <div class="messages" id="messages" aria-live="polite">
-        <div class="msg bot"><strong>Hi there!</strong> I'm an interactive portfolio chatbot. I can guide you through my projects, skills, blogs, and contact details. Try the command chips below or type <code>help</code>.</div>
-      </div>
+        <p id="heroBio" class="hero-bio">Crafting interactive mobile apps, Telegram automation bots, and modern full-stack web experiences.</p>
 
-      <div class="chips" id="chips" role="navigation">
-        <div class="chip primary" data-cmd="about">About Me</div>
-        <div class="chip" data-cmd="projects">View Projects</div>
-        <div class="chip" data-cmd="resume">See Resume</div>
-        <div class="chip" data-cmd="freelance">Hire Me</div>
-        <div class="chip" data-cmd="contact">Contact</div>
-        <div class="chip" data-cmd="blogs">Blogs</div>
-      </div>
+        <div class="hero-meta">
+          <span id="heroLocation" class="meta-pill">Surat, Gujarat, India</span>
+          <span id="heroStreak" class="meta-pill">Duolingo 500+</span>
+        </div>
 
-      <div class="input-row">
-        <input id="userInput" placeholder="Type a command (help / projects / about / contact / resume)" aria-label="Chat input">
-        <button id="sendBtn" aria-label="Send">Send</button>
-      </div>
-    </section>
+        <div class="hero-actions">
+          <a href="#projects" class="hero-btn primary">Explore Projects</a>
+          <button type="button" id="heroOpenChat" class="hero-btn">Ask Portfolio Bot</button>
+          <button type="button" id="heroResumeBtn" class="hero-btn">Resume</button>
+        </div>
 
-    <!-- Sidebar Aside Column -->
-    <aside class="right-column">
+        <div id="heroSocialLinks" class="hero-social"></div>
+      </section>
+
+      <!-- Sidebar Aside Column -->
+      <aside class="right-column">
       <div id="terminal" class="terminal resizable" role="region" aria-label="Developer Profile Terminal" data-expanded="true">
         <div class="term-top">
           <strong id="termTitle">Terminal</strong>
@@ -190,13 +193,16 @@
       </div>
 
       <div class="quick-links-card">
-        <h4>Quick Links</h4>
-        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+        <h4 id="quickLinksTitle">Quick Links</h4>
+        <div id="quickLinksList" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
           <a href="#projects" class="chip">Projects</a>
           <a href="#about" class="chip">About</a>
           <a href="#contact" class="chip">Contact</a>
         </div>
       </div>
+
+      <!-- Sidebar Custom Ad Card (ads.dhyey.cc) -->
+      <div class="custom-ad-slot custom-ad-sidebar" id="customAdSidebar" style="display: none;"></div>
 
       <!-- Sidebar Ad Placement (AdSense Optimized Layout) -->
       <div class="ad-placement" id="adSidebarPlacement" style="display: none;">
@@ -211,21 +217,24 @@
           (adsbygoogle = window.adsbygoogle || []).push({});
         </script>
       </div>
-    </aside>
+      </aside>
+    </div>
 
-    <!-- Projects Section Grid -->
-    <section class="projects" id="projects">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-        <h2 class="section-title">Projects</h2>
+    <!-- Projects Section -->
+    <div class="section-wrap" id="projects">
+      <div class="projects-header">
+        <div>
+          <div class="section-label">Work</div>
+          <h2 id="projectsSectionTitle" class="section-title">Projects</h2>
+        </div>
         <div class="projects-search">
-          <input id="projSearch" placeholder="Search projects (type to filter)..." aria-label="Project search">
+          <input id="projSearch" placeholder="Search projects..." aria-label="Project search">
         </div>
       </div>
-
       <div class="project-list" id="projectList">
-        <!-- Dynamically Hydrated from config.json -->
+        <!-- Dynamically hydrated -->
       </div>
-    </section>
+    </div>
 
     <!-- About Content Section -->
     <section id="about" class="content-section">
@@ -235,20 +244,29 @@
     <!-- Blogs Section -->
     <section id="blogs" class="content-section">
       <h2>Blogs & Gists</h2>
-      <p style="color:var(--muted);"></p>
-      <div id="gistsContainer" style="margin-top:12px;display:flex;flex-direction:column;gap:12px"></div>
+      <p class="blogs-section-desc"></p>
+      <div id="gistsContainer"></div>
     </section>
 
     <!-- Contact & Resume Section -->
     <section id="contact" class="content-section">
-      <h2>Contact</h2>
-      <p style="color:var(--muted);">Email: <a id="contactEmail" href="mailto:your@email.com">your@email.com</a></p>
-
-      <div style="margin-top:12px;padding:12px;border-radius:var(--radius-sm);background:var(--panel);border:1px solid var(--border);display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        <div id="resumeInfo" style="min-width:200px;font-weight:700;color:var(--muted)">
-          Resume: <span id="resumeName" style="color:var(--text)">Not set</span>
+      <h2 id="contactHeading">Contact</h2>
+      <div class="contact-grid">
+        <div class="contact-card">
+          <div class="contact-card-label">Email</div>
+          <div class="contact-card-value"><a id="contactEmail" href="mailto:your@email.com">your@email.com</a></div>
         </div>
-        <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+        <div class="contact-card">
+          <div class="contact-card-label">Social</div>
+          <div id="contactSocialLinks" style="display:flex;gap:7px;flex-wrap:wrap;margin-top:6px"></div>
+        </div>
+      </div>
+      <div class="resume-card">
+        <div class="resume-card-info">
+          <div class="label"><span id="resumeLabel">Resume</span></div>
+          <div class="name"><span id="resumeName">Not configured</span></div>
+        </div>
+        <div class="resume-card-actions">
           <button id="viewResumeBtn" class="small-btn" disabled>View</button>
           <button id="shareResumeBtn" class="small-btn" disabled>Share</button>
           <a id="downloadResume" class="small-link" href="#" target="_blank" rel="noopener" download style="display:none">Download</a>
@@ -258,17 +276,53 @@
 
     <!-- Footer with Sitemap compliance links -->
     <footer role="contentinfo">
-      <div class="footer-nav">
+      <div id="footerNav" class="footer-nav">
         <a href="#home">Home</a> •
         <a href="#about">About</a> •
         <a href="#projects">Projects</a> •
         <a href="#" onclick="openPrivacyModal(); return false;">Privacy Policy &amp; Disclaimer</a>
       </div>
-      <div style="margin-top:8px;">
+      <div id="footerCopyright" style="margin-top:8px;">
         Dhyey Patel &copy; 2026
       </div>
     </footer>
   </main>
+
+  <!-- Floating Chatbot Window & Action Button -->
+  <section id="chatWindow" class="chat-window" aria-label="portfolio chat" aria-hidden="true">
+    <div class="chat-header">
+      <div id="botAvatar" class="bot-avatar" title="Open profile"></div>
+      <div>
+        <div id="botName" style="font-weight:700">Hi — I'm your portfolio bot</div>
+        <div id="botSubtitle" class="bot-meta">Type a command or use buttons below</div>
+      </div>
+      <button id="closeChatBtn" class="small-btn" aria-label="Close chat" style="margin-left:auto;">&times;</button>
+    </div>
+
+    <div class="messages" id="messages" aria-live="polite">
+      <div id="welcomeMsg" class="msg bot"><strong>Hi there!</strong> I'm an interactive portfolio chatbot. I can guide you through my projects, skills, blogs, and contact details. Try the command chips below or type <code>help</code>.</div>
+    </div>
+
+    <div class="chips" id="chips" role="navigation">
+      <div class="chip primary" data-cmd="about">About Me</div>
+      <div class="chip" data-cmd="projects">View Projects</div>
+      <div class="chip" data-cmd="resume">See Resume</div>
+      <div class="chip" data-cmd="freelance">Hire Me</div>
+      <div class="chip" data-cmd="contact">Contact</div>
+      <div class="chip" data-cmd="blogs">Blogs</div>
+    </div>
+
+    <div class="input-row">
+      <input id="userInput" placeholder="Type a command (help / projects / about / contact / resume)" aria-label="Chat input">
+      <button id="sendBtn" aria-label="Send">Send</button>
+    </div>
+  </section>
+
+  <button id="chatFab" class="chat-fab" aria-label="Open portfolio chat" aria-expanded="false" title="Chat with Portfolio Bot">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+    </svg>
+  </button>
 
   <!-- Resume PDF Modal Backdrop -->
   <div id="resumeBackdrop" class="modal-backdrop" role="dialog" aria-hidden="true">
@@ -289,8 +343,10 @@
 
   <!-- GDPR Cookie Consent Compliance Banner -->
   <div id="cookieBanner" class="cookie-banner" role="dialog" aria-labelledby="cookieBannerTitle" aria-live="polite">
-    <strong id="cookieBannerTitle" style="font-size:0.95rem;">Cookie Consent</strong>
-      We use cookies (such as third-party Google AdSense advertising cookies) to customize layouts and ads. By continuing, you agree to our cookie terms. Review our <a href="#" onclick="openPrivacyModal(); return false;" style="text-decoration:underline;color:var(--accent);">Privacy Policy &amp; Disclaimer</a> for details.
+    <div class="cookie-text">
+      <strong id="cookieBannerTitle" style="font-size:0.95rem;">Cookie Consent</strong>
+      <span id="cookieBannerMsg">We use cookies (such as third-party Google AdSense advertising cookies) to customize layouts and ads. By continuing, you agree to our cookie terms.</span>
+      Review our <a href="#" onclick="openPrivacyModal(); return false;" style="text-decoration:underline;color:var(--accent);">Privacy Policy &amp; Disclaimer</a> for details.
     </div>
     <div class="cookie-actions">
       <button id="cookieDecline" class="small-btn">Decline</button>
@@ -302,12 +358,12 @@
   <div id="privacyBackdrop" class="modal-backdrop" role="dialog" aria-hidden="true">
     <div class="resume-modal" style="max-width:800px;height:80vh;" role="document">
       <div class="resume-top">
-        <strong>Privacy Policy &amp; Disclaimer</strong>
+        <strong id="privacyModalTitle">Privacy Policy &amp; Disclaimer</strong>
         <div class="resume-actions">
           <button onclick="closePrivacyModal()" class="small-link">Close</button>
         </div>
       </div>
-      <div style="flex:1;overflow-y:auto;padding:24px 32px;background:var(--profile-bg);line-height:1.6;color:var(--text);">
+      <div id="privacyModalBody" style="flex:1;overflow-y:auto;padding:24px 32px;background:var(--profile-bg);line-height:1.6;color:var(--text);">
         <h3 style="margin-bottom:12px;color:var(--text);">Privacy Policy</h3>
         <p style="margin-bottom:16px;color:var(--muted);">
           Your privacy is highly valued. This Privacy Policy outlines what information is collected and how it is processed on this portfolio website. We utilize Google AdSense advertisements, which serve cookies to customize the user's advertising experiences.
