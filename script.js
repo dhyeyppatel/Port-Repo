@@ -1216,13 +1216,18 @@ function hydratePage(config, isRemoteHydration = false) {
       card.className = 'project-card';
       card.dataset.title = p.title;
       const hasUrl = p.url && p.url !== '#';
+      const hasLive = p.liveUrl && p.liveUrl !== '#';
+      const primaryUrl = hasLive ? p.liveUrl : p.url;
       card.innerHTML = `
         <div class="pc-header">
-          <div class="pc-title">${hasUrl ? `<a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.title)}</a>` : escapeHtml(p.title)}</div>
+          <div class="pc-title">${(hasUrl || hasLive) ? `<a href="${escapeHtml(primaryUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.title)}</a>` : escapeHtml(p.title)}</div>
           ${p.subtitle ? `<span class="pc-badge">${escapeHtml(p.subtitle)}</span>` : ''}
         </div>
         <div class="pc-desc">${escapeHtml(p.description)}</div>
-        ${hasUrl ? `<a class="pc-link" href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer">View project <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>` : ''}
+        <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
+          ${hasLive ? `<a class="pc-link" href="${escapeHtml(p.liveUrl)}" target="_blank" rel="noopener noreferrer">Use <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>` : ''}
+          ${hasUrl ? `<a class="pc-link" href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer">${hasLive ? 'Source Code' : 'View project'} <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>` : ''}
+        </div>
       `;
       projectList.appendChild(card);
     });

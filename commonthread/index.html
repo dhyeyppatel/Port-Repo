@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#030306" />
+  <link rel="icon" type="image/svg+xml" href="/commonthread/favicon.svg" />
+  <title>CommonThread — One Brand. Infinite Possibilities.</title>
+  <meta name="description" content="CommonThread ecosystem by Dhyey Patel — Apps, Websites, Scripts, Softwares, Bots, Games, and more." />
+  <meta property="og:title" content="CommonThread — One Brand. Infinite Possibilities." />
+  <meta property="og:description" content="Explore CommonThread projects categorized across Apps, Websites, Scripts, Softwares, Bots, and Games." />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="/commonthread/style.css" />
+</head>
+<body>
+  <!-- Subtle ambient starfield -->
+  <div class="ambient-stars" id="ambientStars" aria-hidden="true">
+    <span style="left:16%;top:64%"></span>
+    <span style="left:82%;top:63%"></span>
+    <span style="left:28%;top:22%"></span>
+    <span style="left:74%;top:25%"></span>
+    <span style="left:10%;top:36%"></span>
+    <span style="left:90%;top:38%"></span>
+  </div>
+
+  <main class="stage" id="stage">
+    <!-- Dynamic SVG Threads Layer -->
+    <svg class="threads-svg" id="threadsSvg" aria-hidden="true">
+      <defs>
+        <filter id="threadGlow" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="5" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+      <g id="threadsGroup"></g>
+    </svg>
+
+    <!-- Dynamic Ecosystem Category Nodes -->
+    <section class="nodes-layer" id="nodesLayer" aria-label="CommonThread Categories"></section>
+
+    <!-- Central CommonThread Hub -->
+    <section class="hub" id="hub" aria-label="CommonThread Hub">
+      <div class="hub-aura" aria-hidden="true"></div>
+      <div class="hub-icon" id="hubIcon">
+        <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path d="M40.5 22.5C37.5 19.3 33.2 17.5 28.5 17.5C19.9 17.5 13 24.2 13 32.5C13 40.8 19.9 47.5 28.5 47.5C33.4 47.5 37.8 45.4 40.8 42" stroke="#FFFFFF" stroke-width="4.6" stroke-linecap="round"/>
+          <path d="M47 25.5C44.5 22.4 40.6 20.5 36.2 20.5C28.8 20.5 22.8 26.1 22.8 33C22.8 39.9 28.8 45.5 36.2 45.5C40.7 45.5 44.7 43.5 47.2 40.3" stroke="#E9E4FF" stroke-width="4.4" stroke-linecap="round"/>
+          <path d="M44 31.8H51.5" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <h1 class="wordmark">
+        <span class="wm-common" id="wmFirst">common</span><span class="wm-thread" id="wmSecond">thread</span>
+      </h1>
+      <p class="tagline" id="ctTagline">One Brand. Infinite Possibilities.</p>
+    </section>
+
+    <!-- Vertical Energy Pillar & Concentric Ground Ripples -->
+    <div class="ground-origin" id="groundOrigin" aria-hidden="true">
+      <div class="vertical-beam"></div>
+      <div class="ripple-core"></div>
+      <div class="ripple r1"></div>
+      <div class="ripple r2"></div>
+      <div class="ripple r3"></div>
+      <div class="ripple r4"></div>
+    </div>
+
+    <footer class="ct-footer">
+      <span id="ctFooterText">CommonThread &copy; 2026</span>
+    </footer>
+  </main>
+
+  <!-- Categorized Projects Modal -->
+  <div class="app-modal-backdrop" id="appModalBackdrop" aria-hidden="true">
+    <div class="app-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button type="button" class="modal-close" id="modalClose" aria-label="Close">&times;</button>
+      <div class="modal-badge" id="modalBadge">Category</div>
+      <h2 id="modalTitle">Category</h2>
+      <p id="modalDesc" class="modal-desc">Description</p>
+
+      <input type="search" id="modalSearch" class="modal-search" placeholder="Filter projects in this category..." aria-label="Filter projects" />
+
+      <div id="modalProjectsList" class="modal-projects-grid"></div>
+
+      <div class="modal-actions">
+        <button type="button" id="modalDismiss" class="modal-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/commonthread/script.js"></script>
+</body>
+</html>

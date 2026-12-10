@@ -148,48 +148,56 @@
     {
       "title": "Bill Buddy",
       "subtitle": "Android App",
+      "category": "Apps",
       "url": "https://github.com/dhyeyppatel/Bill_Buddyy.git",
       "description": "Smart Android app to split bills and track shared expenses with friends seamlessly."
     },
     {
       "title": "CashInCashOut",
       "subtitle": "Flutter App",
+      "category": "Apps",
       "url": "https://github.com/dhyeyppatel/Cash-in-out.git",
       "description": "Cross-platform Flutter application for personal finance, tracking daily income and expenses."
     },
     {
       "title": "EduHelper",
       "subtitle": "Android App",
+      "category": "Apps",
       "url": "https://github.com/dhyeyppatel/EDU_HELPER.git",
       "description": "Educational utility Android app helping students manage notes, reminders, and study resources."
     },
     {
       "title": "Online Food Ordering",
       "subtitle": "React Web",
+      "category": "Websites",
       "url": "https://github.com/dhyeyppatel/Bill_Buddyy.git",
       "description": "Full-stack food ordering platform dashboard built with React and interactive state management."
     },
     {
       "title": "Autofilterbot",
       "subtitle": "Chatbot",
+      "category": "Bots",
       "url": "https://t.me/dhyeyautofilterbot",
       "description": "Advanced Telegram chatbot that filters and indexes files automatically for channels and groups."
     },
     {
       "title": "File Sharing bot",
       "subtitle": "Chatbot",
+      "category": "Bots",
       "url": "https://github.com/dhyeyppatel/File-Sharing-Bot.git",
       "description": "A powerful Telegram bot designed to store, manage, and share files securely via unique links."
     },
     {
       "title": "Sharebazaar",
       "subtitle": "Bot & Web",
+      "category": "Websites",
       "url": "https://github.com/dhyeyppatel/Indian-Stock-Details.git",
       "description": "Real-time stock tracker bot providing Indian stock market updates and stock metrics."
     },
     {
       "title": "Numerology bot",
       "subtitle": "Chatbot",
+      "category": "Bots",
       "url": "https://github.com/dhyeyppatel/Numero-AstroBot.git",
       "description": "Fun interactive Telegram bot calculating birth path numbers, astrological signs, and predictions."
     }
@@ -230,5 +238,88 @@
       { "label": "Projects", "href": "#projects" }
     ],
     "showPrivacyLink": true
+  },
+  "commonthread": {
+    "brandFirst": "common",
+    "brandSecond": "thread",
+    "tagline": "One Brand. Infinite Possibilities.",
+    "centerLogoUrl": "",
+    "footerText": "CommonThread © 2026",
+    "apiBaseUrl": "https://www.dhyey.cc",
+    "theme": {
+      "bg": "#030306",
+      "accent": "#8b74ff",
+      "accentSoft": "#a78bfa",
+      "accentBright": "#ddd6fe",
+      "text": "#ffffff",
+      "muted": "#9ca3af",
+      "showGroundLight": true,
+      "showStars": true
+    },
+    "nodes": [
+      {
+        "id": "apps",
+        "label": "Apps",
+        "icon": "mobile",
+        "iconUrl": "",
+        "category": "Apps",
+        "badge": "Mobile & Android",
+        "description": "Native Android, Flutter, and mobile utility applications."
+      },
+      {
+        "id": "websites",
+        "label": "Websites",
+        "icon": "globe",
+        "iconUrl": "",
+        "category": "Websites",
+        "badge": "Web Platforms",
+        "description": "Full-stack web apps, dashboards, and interactive sites."
+      },
+      {
+        "id": "scripts",
+        "label": "Scripts",
+        "icon": "code",
+        "iconUrl": "",
+        "category": "Scripts",
+        "badge": "Automation & CLI",
+        "description": "Developer utilities, scrapers, and workflow scripts."
+      },
+      {
+        "id": "bots",
+        "label": "Bots",
+        "icon": "bot",
+        "iconUrl": "",
+        "category": "Bots",
+        "badge": "Chatbots & Automation",
+        "description": "Telegram bots, auto-indexers, and interactive assistants."
+      },
+      {
+        "id": "softwares",
+        "label": "Softwares",
+        "icon": "box",
+        "iconUrl": "",
+        "category": "Softwares",
+        "badge": "Desktop & Systems",
+        "description": "Standalone software systems, inventory tools, and desktop apps."
+      },
+      {
+        "id": "games",
+        "label": "Games",
+        "icon": "gamepad",
+        "iconUrl": "",
+        "category": "Games",
+        "badge": "Interactive Fun",
+        "description": "Lightweight web and bot-powered mini-games."
+      },
+      {
+        "id": "more",
+        "label": "And More...",
+        "icon": "dots",
+        "iconUrl": "",
+        "category": "*",
+        "badge": "All Projects",
+        "description": "Browse every project across the CommonThread & Dhyey ecosystem."
+      }
+    ]
   }
 }

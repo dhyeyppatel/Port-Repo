@@ -216,10 +216,12 @@ function bindInputs(container) {
 
 function renderCurrentTab() {
   if (!configData) return;
+  document.body.dataset.adminMode = currentTab === 'commonthread' ? 'commonthread' : 'portfolio';
   const renderers = {
     profile: renderProfileTab,
     about: renderAboutTab,
     projects: renderProjectsTab,
+    commonthread: renderCommonThreadTab,
     chatbot: renderChatbotTab,
     terminal: renderTerminalTab,
     navigation: renderNavigationTab,
@@ -541,11 +543,16 @@ function renderProjectsTab() {
               <button type="button" class="btn danger sm" data-del-proj="${idx}">Delete</button>
             </div>
           </div>
-          <div class="grid-3">
+          <div class="grid-2">
             <div class="field"><label>Title</label><input type="text" data-proj="${idx}.title" value="${esc(proj.title)}" /></div>
-            <div class="field"><label>Subtitle / Tag</label><input type="text" data-proj="${idx}.subtitle" value="${esc(proj.subtitle)}" /></div>
-            <div class="field"><label>Project URL</label><input type="url" data-proj="${idx}.url" value="${esc(proj.url)}" /></div>
+            <div class="field"><label>Subtitle / Tech</label><input type="text" data-proj="${idx}.subtitle" value="${esc(proj.subtitle)}" /></div>
+            <div class="field">
+              <label>Category / Balloon</label>
+              <input type="text" list="projCategoryList" data-proj="${idx}.category" value="${esc(proj.category || '')}" placeholder="Apps, Websites, Scripts, Softwares, Bots..." />
+            </div>
+            <div class="field"><label>Use / Live URL</label><input type="url" data-proj="${idx}.liveUrl" value="${esc(proj.liveUrl || '')}" placeholder="https://..." /></div>
           </div>
+          <div class="field"><label>Source Code URL</label><input type="url" data-proj="${idx}.url" value="${esc(proj.url)}" placeholder="https://github.com/..." /></div>
           <div class="field" style="margin-bottom:0;">
             <label>Description</label>
             <textarea data-proj="${idx}.description" style="min-height:64px;">${esc(proj.description)}</textarea>
@@ -553,11 +560,21 @@ function renderProjectsTab() {
         </div>
       `).join('')}
     </div>
+    <datalist id="projCategoryList">
+      <option value="Apps"></option>
+      <option value="Websites"></option>
+      <option value="Scripts"></option>
+      <option value="Softwares"></option>
+      <option value="Bots"></option>
+      <option value="Games"></option>
+      <option value="Other"></option>
+    </datalist>
   `;
   bindInputs(editorArea);
 
   editorArea.querySelectorAll('[data-proj]').forEach(el => {
-    el.addEventListener('input', () => {
+    const evt = el.tagName === 'SELECT' ? 'change' : 'input';
+    el.addEventListener(evt, () => {
       const [idx, field] = el.dataset.proj.split('.');
       configData.projects[Number(idx)][field] = el.value;
       markDirty(true);
@@ -586,11 +603,197 @@ function renderProjectsTab() {
     configData.projects.unshift({
       title: 'New Project',
       subtitle: 'Web App',
+      category: 'Apps',
+      liveUrl: '',
       url: 'https://github.com/',
       description: 'Project description goes here.',
     });
     markDirty(true);
     renderProjectsTab();
+  });
+}
+
+/* =========== TAB 3b: COMMONTHREAD ECOSYSTEM =========== */
+function renderCommonThreadTab() {
+  if (!configData.commonthread) {
+    configData.commonthread = {
+      brandFirst: 'common',
+      brandSecond: 'thread',
+      tagline: 'One Brand. Infinite Possibilities.',
+      centerLogoUrl: '',
+      footerText: 'CommonThread © 2026',
+      apiBaseUrl: 'https://www.dhyey.cc',
+      theme: {},
+      nodes: [],
+    };
+  }
+  if (!configData.commonthread.theme) {
+    configData.commonthread.theme = {};
+  }
+  const ct = configData.commonthread;
+  const th = {
+    bg: '#030306',
+    accent: '#8b74ff',
+    accentSoft: '#a78bfa',
+    accentBright: '#ddd6fe',
+    text: '#ffffff',
+    muted: '#9ca3af',
+    showGroundLight: true,
+    showStars: true,
+    ...ct.theme,
+  };
+  const nodes = ct.nodes || [];
+  const iconOptions = ['mobile', 'globe', 'code', 'bot', 'box', 'search', 'gamepad', 'dots'];
+
+  editorArea.innerHTML = `
+    <div class="section-header">
+      <h2>CommonThread Studio (/ct)</h2>
+      <div style="display:flex;gap:8px;">
+        <a href="/ct" target="_blank" rel="noopener" class="btn sm ghost">Open /ct</a>
+        <button type="button" id="addCtNodeBtn" class="btn">+ Add Balloon</button>
+        <button class="btn primary sm" onclick="saveAllConfig()">Save</button>
+      </div>
+    </div>
+
+    <div class="sub-heading">Brand &amp; Center Logo</div>
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;">
+      ${ct.centerLogoUrl ? `<img id="ctLogoPreview" class="avatar-preview" style="border-radius:14px;" src="${esc(ct.centerLogoUrl)}" alt="Center Logo" />` : `<div class="avatar-preview" style="border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--accent);">CT</div>`}
+      <div style="flex:1;">
+        <div class="field" style="margin-bottom:0;">
+          <label>Center Logo Image URL (leave blank for default CommonThread SVG)</label>
+          <input type="url" data-bind="commonthread.centerLogoUrl" value="${esc(ct.centerLogoUrl || '')}" placeholder="https://.../logo.png or .svg" />
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field"><label>Brand First Part</label><input type="text" data-bind="commonthread.brandFirst" value="${esc(ct.brandFirst || 'common')}" /></div>
+      <div class="field"><label>Brand Second Part (accent)</label><input type="text" data-bind="commonthread.brandSecond" value="${esc(ct.brandSecond || 'thread')}" /></div>
+      <div class="field"><label>Tagline</label><input type="text" data-bind="commonthread.tagline" value="${esc(ct.tagline || '')}" /></div>
+      <div class="field"><label>Footer Text</label><input type="text" data-bind="commonthread.footerText" value="${esc(ct.footerText || 'CommonThread © 2026')}" /></div>
+      <div class="field"><label>Shared API Base URL</label><input type="url" data-bind="commonthread.apiBaseUrl" value="${esc(ct.apiBaseUrl || 'https://www.dhyey.cc')}" placeholder="https://www.dhyey.cc" /></div>
+    </div>
+
+    <div class="sub-heading">CommonThread Theme &amp; Visual Effects</div>
+    <div class="grid-3">
+      <div class="field"><label>Background</label><input type="color" data-bind="commonthread.theme.bg" value="${esc(th.bg)}" /></div>
+      <div class="field"><label>Primary Accent</label><input type="color" data-bind="commonthread.theme.accent" value="${esc(th.accent)}" /></div>
+      <div class="field"><label>Soft Glow / Threads</label><input type="color" data-bind="commonthread.theme.accentSoft" value="${esc(th.accentSoft)}" /></div>
+      <div class="field"><label>Highlight / Core Line</label><input type="color" data-bind="commonthread.theme.accentBright" value="${esc(th.accentBright)}" /></div>
+      <div class="field"><label>Primary Text</label><input type="color" data-bind="commonthread.theme.text" value="${esc(th.text)}" /></div>
+      <div class="field"><label>Muted Text</label><input type="color" data-bind="commonthread.theme.muted" value="${esc(th.muted)}" /></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="toggle-row">
+        <span>Show Ground Light Beam &amp; Ripples</span>
+        <label class="switch">
+          <input type="checkbox" data-bind="commonthread.theme.showGroundLight" ${th.showGroundLight !== false ? 'checked' : ''} />
+          <span class="switch-slider"></span>
+        </label>
+      </div>
+      <div class="toggle-row">
+        <span>Show Ambient Stars</span>
+        <label class="switch">
+          <input type="checkbox" data-bind="commonthread.theme.showStars" ${th.showStars !== false ? 'checked' : ''} />
+          <span class="switch-slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="sub-heading">Floating Balloons / Nodes (${nodes.length})</div>
+    <p class="muted" style="margin-bottom:14px;">Add, remove, or reorder the balloons connected to the CommonThread logo. Each balloon can use a custom Icon URL or a preset icon.</p>
+
+    <div class="item-list">
+      ${nodes.map((node, idx) => `
+        <div class="item-card">
+          <div class="item-card-head">
+            <strong>Balloon #${idx + 1}: ${esc(node.label || 'Untitled')}</strong>
+            <div class="item-card-actions">
+              <button type="button" class="btn sm" data-move-ct="${idx}:-1" ${idx === 0 ? 'disabled' : ''}>&uarr;</button>
+              <button type="button" class="btn sm" data-move-ct="${idx}:1" ${idx === nodes.length - 1 ? 'disabled' : ''}>&darr;</button>
+              <button type="button" class="btn danger sm" data-del-ct="${idx}">Remove</button>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>Balloon Label</label><input type="text" data-ct-node="${idx}.label" value="${esc(node.label)}" /></div>
+            <div class="field"><label>Badge</label><input type="text" data-ct-node="${idx}.badge" value="${esc(node.badge)}" /></div>
+            <div class="field">
+              <label>Preset Icon (fallback)</label>
+              <select data-ct-node="${idx}.icon">
+                ${iconOptions.map(ic => `<option value="${ic}" ${node.icon === ic ? 'selected' : ''}>${ic}</option>`).join('')}
+              </select>
+            </div>
+            <div class="field">
+              <label>Custom Icon URL (optional)</label>
+              <input type="url" data-ct-node="${idx}.iconUrl" value="${esc(node.iconUrl || '')}" placeholder="https://.../icon.png or .svg" />
+            </div>
+            <div class="field">
+              <label>Project Category Filter (* = All)</label>
+              <input type="text" list="ctCategoryList" data-ct-node="${idx}.category" value="${esc(node.category)}" placeholder="Apps, Websites, Scripts, *" />
+            </div>
+            <div class="field">
+              <label>Category Description</label>
+              <input type="text" data-ct-node="${idx}.description" value="${esc(node.description)}" />
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+    <datalist id="ctCategoryList">
+      <option value="Apps"></option>
+      <option value="Websites"></option>
+      <option value="Scripts"></option>
+      <option value="Softwares"></option>
+      <option value="Bots"></option>
+      <option value="Games"></option>
+      <option value="Other"></option>
+      <option value="*"></option>
+    </datalist>
+  `;
+  bindInputs(editorArea);
+
+  editorArea.querySelectorAll('[data-ct-node]').forEach(el => {
+    const evt = el.tagName === 'SELECT' ? 'change' : 'input';
+    el.addEventListener(evt, () => {
+      const [idx, field] = el.dataset.ctNode.split('.');
+      configData.commonthread.nodes[Number(idx)][field] = el.value;
+      markDirty(true);
+    });
+  });
+
+  editorArea.querySelectorAll('[data-del-ct]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      configData.commonthread.nodes.splice(Number(btn.dataset.delCt), 1);
+      markDirty(true);
+      renderCommonThreadTab();
+    });
+  });
+
+  editorArea.querySelectorAll('[data-move-ct]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [idxStr, dirStr] = btn.dataset.moveCt.split(':');
+      const idx = Number(idxStr);
+      const target = idx + Number(dirStr);
+      if (target < 0 || target >= configData.commonthread.nodes.length) return;
+      const [item] = configData.commonthread.nodes.splice(idx, 1);
+      configData.commonthread.nodes.splice(target, 0, item);
+      markDirty(true);
+      renderCommonThreadTab();
+    });
+  });
+
+  document.getElementById('addCtNodeBtn').addEventListener('click', () => {
+    configData.commonthread.nodes.push({
+      id: `node_${Date.now()}`,
+      label: 'New Category',
+      icon: 'code',
+      category: 'Scripts',
+      badge: 'Category',
+      description: 'Projects in this category.',
+    });
+    markDirty(true);
+    renderCommonThreadTab();
   });
 }
 

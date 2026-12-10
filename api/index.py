@@ -249,4 +249,11 @@ if (BASE_DIR / "index.html").exists():
     def serve_admin():
         return FileResponse(str(BASE_DIR / "admin.html"))
 
+    @app.get("/ct")
+    @app.get("/ct/")
+    @app.get("/commonthread")
+    @app.get("/commonthread/")
+    def serve_commonthread():
+        return FileResponse(str(BASE_DIR / "commonthread" / "index.html"))
+
     app.mount("/", StaticFiles(directory=str(BASE_DIR)), name="static")
